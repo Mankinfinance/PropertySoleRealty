@@ -1,0 +1,93 @@
+# Sole Real Estate CRM (server edition)
+
+The Sole CRM with a server behind it, so follow ups actually go out by SMS and email on their own.
+
+- **Autopilot sending.** Every automation set to Autopilot (on the Automations page) sends by itself, every few minutes, inside sending hours (default 8am to 7pm Sydney time, Monday to Saturday).
+- **Send now.** On items set to Review, open the item, check it, press Send now.
+- **Replies come back.** Tenant and landlord SMS replies land in the CRM as a task ("Reply to Jake: ...") and in their history. Unknown numbers become a new lead.
+- **Opt outs handled.** Marketing messages (lead nurture, birthdays, home anniversaries, keep in touch) get "Reply STOP to opt out" on SMS and an unsubscribe link on email, as the Spam Act 2003 requires. STOP replies and unsubscribe clicks are recorded on the contact and respected from then on. Tenancy messages (arrears, inspections, renewals) are not marketing and don't get the footer.
+- **Safety rails.** Test mode (`DRY_RUN=true`) records everything and delivers nothing. Each person gets at most one automatic message a day. A failed send shows in red on the Today page and retries up to 3 times. Formal notices (termination, rent increase) stay as tasks for a person, never automatic.
+- **Shared and live.** Everyone signs in with their own name and the team password; changes appear on everyone's screen straight away.
+- **Claude (optional).** With an Anthropic API key, "Rewrite" on any message and the quick capture bar use Claude.
+
+## What you need
+
+| Thing | Suggested | Why |
+|---|---|---|
+| Hosting | Render (render.com), Starter plan with a 1 GB disk | Runs the server 24/7 and keeps the database file |
+| SMS | ClickSend (Australian) with a dedicated virtual number, or Twilio | Sends texts; a dedicated number lets tenants reply |
+| Email | Your existing Microsoft 365 or Google Workspace mailbox over SMTP, or Resend | Sends from your own address |
+| Claude | An Anthropic API key (optional) | Rewrite and quick capture |
+
+Any host that runs Docker or Node 22.13+ with a persistent disk works (Railway, Fly.io, a small VPS).
+
+## 1. Try it on your computer
+
+```bash
+npm install
+cp .env.example .env      # then set TEAM_PASSWORD and SESSION_SECRET in .env
+npm run seed              # optional: loads the sample South West Sydney portfolio
+npm start                 # open http://localhost:3000
+npm test                  # runs the end to end checks in test mode
+```
+
+## 2. Put it online (Render)
+
+1. Push this folder to a private GitHub repository.
+2. In Render: **New > Blueprint**, pick the repository. It reads `render.yaml`.
+3. Fill in the values it asks for: `TEAM_PASSWORD`, `PUBLIC_URL` (the address Render gives you, or your own domain), and the SMS and email settings below. `SESSION_SECRET` and `HOOK_SECRET` are generated for you.
+4. It starts in **test mode** (`DRY_RUN=true`). Sign in, open **Automations > Sending**, and send yourself a test.
+5. When you're happy, set `DRY_RUN` to `false` in Render's Environment tab. Sending is now live.
+
+To use your own address (for example crm.solerealestate.com.au), add it under the service's Custom Domains in Render and update `PUBLIC_URL`.
+
+## 3. SMS
+
+**ClickSend**
+1. Create an account, then go to **Developers > API Credentials** for your username and API key.
+2. Buy a dedicated number (Numbers > Buy). Put it in `SMS_FROM` as +614xxxxxxxx. Without one, replies may not come back to you.
+3. Set up replies: **Messaging > Inbound rules > SMS**, action **URL**, address `https://<your-crm>/hooks/sms/<HOOK_SECRET>` (copy `HOOK_SECRET` from Render).
+
+**Twilio**
+1. Set `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_FROM` (an Australian number) or `TWILIO_MESSAGING_SERVICE_SID`.
+2. On the number, set "A message comes in" to the webhook `https://<your-crm>/hooks/sms/<HOOK_SECRET>` (HTTP POST).
+
+Australia has a sender ID register for businesses sending under a name rather than a number; check your provider's current guidance on registration before using an alphanumeric sender.
+
+## 4. Email
+
+**Microsoft 365:** `SMTP_HOST=smtp.office365.com`, `SMTP_PORT=587`, `SMTP_USER` and `EMAIL_FROM` set to the mailbox. SMTP AUTH must be turned on for that mailbox in the Microsoft 365 admin centre (Users > the mailbox > Mail > Manage email apps > Authenticated SMTP). If your tenant has security defaults that block it, use Resend instead.
+
+**Google Workspace:** `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_PASS` is an app password for that account.
+
+**Resend:** `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and verify solerealestate.com.au in Resend so mail isn't marked as spam.
+
+Replies to emails go to the sending mailbox (or `EMAIL_REPLY_TO`), as normal.
+
+## 5. Move your data across from the Claude version
+
+In the Claude-hosted CRM, open **Import** and press **Copy data for the server**. In the server CRM, open **Import > Moving from the Claude version?**, paste, and press **Import everything**. Contacts, properties, deals, tasks, jobs, history and settings all come across. New data from Eagle can be imported as CSV on the same page.
+
+## 6. Turning automations on
+
+On **Automations**, each rule has **Review** (you press Send) or **Autopilot** (sends by itself). A sensible start:
+
+- Autopilot: Routine inspections, Smoke alarm checks, Maintenance follow up, Rental applicant follow up, Birthday messages, Landlord lead nurture.
+- Review for a few weeks first: Rent arrears ladder, Lease renewal run, Annual rent review, Tenant vacating.
+
+## Backups
+
+Everything lives in one file, `sole.db`, in `DATA_DIR` (`/var/data` on Render). Render keeps daily disk snapshots; for your own copy, download the file from the Render shell now and then.
+
+## How it fits together
+
+```
+public/engine.js     the automation rules, shared by the browser and the server
+public/index.html    the CRM screen
+src/server.js        sign in, data API, live updates, SMS reply webhook, unsubscribe page
+src/sender.js        sends a message, runs the autopilot on a timer
+src/providers.js     ClickSend, Twilio, SMTP and Resend
+src/ai.js            Claude rewrite and quick capture
+src/db.js            SQLite storage
+scripts/test.js      end to end checks (npm test)
+```

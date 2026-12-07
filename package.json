@@ -1,0 +1,19 @@
+{
+  "name": "sole-crm-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sole Real Estate CRM with automatic SMS and email follow ups",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "seed": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/seed.js",
+    "test": "node --disable-warning=ExperimentalWarning scripts/test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "express": "^5.1.0",
+    "nodemailer": "^10.6.4",
+    "zod": "^4.1.0"
+  }
+}

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sole Real Estate CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a property manager's daily run sheet, calm and exact
+   IDEA the PM's run sheet: every message, notice and task the portfolio needs today, already written
+   PICTURE the autopilot queue itself, large, with hanging dates and one-click send
+   COLOUR Sole purple ground band, black ink, white panels, red for arrears, amber for due
+   TYPE Roboto Slab (from the logo lettering) + Inter
+   LAYOUT purple band with finding and figures, queue left, tasks and arrears right; phone stacks queue first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141116);--ink:light-dark(#151217,#f1edf4);--mute:light-dark(#5f5866,#ada5b5);--line:light-dark(#e6e0ea,#2e2833);--panel:light-dark(#f7f3fa,#1d1921);--pu:#6a1b9a;--pu2:light-dark(#6a1b9a,#c48ee6);--puSoft:light-dark(#efe3f7,#2c1f37);--red:light-dark(#c62f22,#ff7b6e);--redSoft:light-dark(#fde8e6,#3a1d1b);--amb:light-dark(#9a6200,#f2b84b);--ambSoft:light-dark(#fff2d6,#352a14);--ok:light-dark(#1b7a52,#6fd3a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Roboto Slab",Georgia,serif;letter-spacing:-.01em;margin:0;line-height:1.1}
+h1{font-size:clamp(26px,3.4vw,40px);text-wrap:balance}
+h2{font-size:20px}
+h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{resize:vertical;min-height:90px;line-height:1.45}
+:focus-visible{outline:3px solid #b77bdc;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--pu2)}
+.btn.p{background:var(--pu);border-color:var(--pu);color:#fff}
+.btn.p:hover{background:#56137f}
+.btn.k{background:#151217;border-color:#151217;color:#fff}
+.btn.s{min-height:34px;padding:0 10px;font-size:14px}
+.btn.g{border-color:transparent;background:transparent}
+.btn.danger{color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:default}
+.top{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);flex-wrap:wrap}
+.logo{background:#fff;border-radius:10px;padding:4px 8px;display:flex}
+.logo img{height:44px;display:block}
+.cap{flex:1 1 380px;display:flex;gap:8px}
+.cap input{flex:1}
+.status{font-size:13px;color:var(--mute);white-space:nowrap}
+.status b{color:var(--ok)}
+nav{background:#151217;display:flex;gap:2px;padding:0 max(3vw,16px);overflow-x:auto}
+nav a{flex:none;color:#d8cfe0;text-decoration:none;padding:12px 14px;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+nav a.on{color:#fff;border-color:#b77bdc}
+nav a .n{background:#6a1b9a;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
+.band{background:var(--pu);color:#fff;padding:26px max(3vw,16px) 22px}
+.band p{margin:6px 0 0;color:#eadcf3;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;margin-top:20px;border-top:1px solid rgba(255,255,255,.3)}
+.figs div{padding:12px 14px 2px 0}
+.figs b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 "Roboto Slab",serif;white-space:nowrap}
+.figs span{font-size:13px;color:#e4d6ee}
+main{padding:22px max(3vw,16px) 60px;max-width:1440px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.sec{margin-bottom:26px}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sh h2{flex:1 0 auto}
+.muted{color:var(--mute)}
+.small{font-size:13px}
+.q{border-top:1px solid var(--line)}
+.qi{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.when{font:700 15px/1.2 "Roboto Slab",serif;white-space:nowrap}
+.when small{display:block;white-space:normal;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.when.late{color:var(--red)}
+.qi .t{font-weight:600}
+.qi .m{font-size:14px;color:var(--mute);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.qi{grid-template-columns:58px minmax(0,1fr)}.acts{grid-column:2;justify-content:flex-start}}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;background:var(--puSoft);color:var(--pu2);white-space:nowrap;margin-right:4px}
+.chip.sms{background:light-dark(#e7f0ff,#1b2638);color:light-dark(#1c4fb8,#9dbcff)}
+.chip.email{background:var(--puSoft);color:var(--pu2)}
+.chip.task{background:light-dark(#eeeeee,#2a2a2a);color:var(--ink)}
+.chip.red{background:var(--redSoft);color:var(--red)}
+.chip.amb{background:var(--ambSoft);color:var(--amb)}
+.chip.ok{background:light-dark(#e2f5ec,#173026);color:var(--ok)}
+.batch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--puSoft);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.batch span{flex:1}
+.list{border-top:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .x{flex:1}
+.row input[type=checkbox]{width:20px;height:20px;flex:none}
+.feed .row{font-size:14px;align-items:baseline}
+.feed time{color:var(--mute);font-size:12px;white-space:nowrap;width:5.5em;flex:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:7px 14px;font-weight:600;cursor:pointer}
+.tabs button.on{background:#151217;color:#fff;border-color:#151217}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.colm{background:var(--panel);border-radius:12px;padding:10px;min-height:240px}
+.colm.drop{outline:2px dashed var(--pu2)}
+.colm h3{font:600 14px Inter,sans-serif;display:flex;justify-content:space-between;margin:2px 2px 10px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:grab}
+.card .t{font-weight:600}
+.card .m{font-size:13px;color:var(--mute)}
+.card .nx{font-size:12px;margin-top:6px;color:var(--pu2)}
+.card select{margin-top:8px;padding:5px 8px;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input{max-width:280px}
+.filters select{width:auto}
+.rule{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.rule .hd{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rule .hd h3{flex:1}
+.rule details{margin-top:8px}
+.rule summary{cursor:pointer;color:var(--pu2);font-weight:600;font-size:14px}
+.step{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:20px;background:light-dark(#cfc8d6,#433b4a);transition:.15s;pointer-events:none}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--pu)}
+.sw input:checked+span::after{left:23px}
+.sw input:focus-visible+span{outline:3px solid #b77bdc}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--pu);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+label.f input,label.f select,label.f textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.ck{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin-top:22px}
+.ck input{width:20px;height:20px}
+.scrim{position:fixed;inset:0;background:rgba(15,8,20,.45);display:none;z-index:10}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:11;transform:translateX(102%);transition:transform .2s;display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h2{flex:1}
+.db{padding:16px 18px;overflow-y:auto;flex:1}
+.df{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.df .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#151217;color:#fff;border-radius:10px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 32px)}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:#d9a8f5;font-weight:700;cursor:pointer}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.ai{display:flex;gap:8px;margin-top:8px}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:14px;margin:6px 0 14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0}
+@media(prefers-reduced-motion:reduce){.drawer,.sw span,.sw span::after{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.top .status{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#today" aria-label="Sole Real Estate home"><img src="logo.jpg" alt="Sole Real Estate"></a>
+  <form class="cap" id="capF">
+    <input id="capI" placeholder="Quick capture: paste an enquiry, email or note and press Enter" aria-label="Quick capture">
+    <button class="btn p" id="capB">Capture</button>
+  </form>
+  <span class="status" id="stat">Connecting...</span><form method="post" action="/logout"><button class="btn s g">Sign out</button></form>
+</header>
+<nav id="nav"></nav>
+<div id="view"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drw" aria-hidden="true"><div class="dh"><h2 id="dT"></h2><button class="btn g" id="dX" aria-label="Close">Close</button></div><div class="db" id="dB"></div><div class="df" id="dF"></div></aside>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+<script src="engine.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E=SoleEngine.create(()=>S);
+const {RULES,WF,PIPES,TYPES,ruleOn,ruleMode,wfOn,p2,ds,pd,add,diff,fmt,fmtY,money,uid,first,C,P,nm}=E;
+let T=E.today();
+const queue=()=>E.queue(T);
+const rel=s=>{const n=diff(T,s);return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n<0?(-n)+' days ago':'In '+n+' days'};
+const now=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return T+'T'+p.hour+':'+p.minute};
+
+let S={contacts:[],props:[],deals:[],tasks:[],jobs:[],log:[],msgs:{},cfg:{}};
+let PROV={},ME='',RUN={},online=false;
+const COLS=['contacts','props','deals','tasks','jobs','log','msgs'];
+const canSend=ch=>ch==='SMS'?!!(PROV.sms||PROV.dry):ch==='Email'?!!(PROV.email||PROV.dry):false;
+
+/* ---------- storage: the server ---------- */
+async function api(path,opt={}){
+  const r=await fetch(path,{method:opt.method||'GET',headers:opt.body!==undefined?{'Content-Type':'application/json'}:{},body:opt.body!==undefined?JSON.stringify(opt.body):undefined,credentials:'same-origin'});
+  if(r.status===401){location.reload();throw new Error('Signed out')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));
+  return j;
+}
+async function save(col,o){
+  o=JSON.parse(JSON.stringify(o));
+  if(col==='msgs'){S.msgs[o.id]=o}else{const a=S[col],i=a.findIndex(x=>x.id===o.id);if(i<0)a.push(o);else a[i]=o}
+  render();
+  try{await api('/api/doc/'+col+'/'+encodeURIComponent(o.id),{method:'PUT',body:o})}catch(e){toast('Could not save: '+e.message)}
+}
+async function del(col,id){
+  if(col==='msgs')delete S.msgs[id];else S[col]=S[col].filter(x=>x.id!==id);
+  render();
+  try{await api('/api/doc/'+col+'/'+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast('Could not delete: '+e.message)}
+}
+async function saveCfg(c){S.cfg=c;render();try{await api('/api/cfg',{method:'PUT',body:c})}catch(e){toast('Could not save settings')}}
+function logIt(text,extra={}){save('log',{id:uid(),at:now(),text,by:ME,...extra})}
+
+/* ---------- workflows on stage change ---------- */
+async function moveDeal(d,stage){
+  if(d.stage===stage)return;
+  const old={...d};d={...d,stage,stageAt:T};
+  if(stage==='Settled')d.settled=T;
+  await save('deals',d);
+  logIt(nm(d.contact)+' moved to '+stage+' ('+PIPES[d.pipe].n+')',{kind:'deal',contact:d.contact});
+  const c=C(d.contact);
+  const tasks=a=>a.forEach((t,i)=>save('tasks',{id:uid()+i,title:t,due:add(T,i<2?0:1),done:false,contact:d.contact,prop:d.prop||'',auto:true}));
+  if(d.pipe==='mgmt'&&stage==='Signed'&&wfOn('wfSigned')){
+    if(c&&c.type!=='Owner')save('contacts',{...c,type:'Owner'});
+    if(!d.prop){const pid=uid();await save('props',{id:pid,addr:d.title,suburb:c?.suburb||'',owner:d.contact,tenant:'',rent:0,status:'Onboarding',fee:S.cfg.fee||6.5,bondLodged:false});save('deals',{...d,prop:pid})}
+    tasks(['Send signed agreement copy and welcome pack to '+nm(d.contact),'Collect keys, remotes and strata details','Book smoke alarm and safety check','Ingoing photos and condition report','Set up owner ledger and EFT details']);
+  }
+  if(d.pipe==='sales'&&stage==='Listed'&&wfOn('wfListed'))tasks(['Book photographer and floor plan: '+d.title,'Order signboard','Set open home schedule','Load listing to portals']);
+  if(d.pipe==='sales'&&stage==='Settled'&&wfOn('wfSettled')){if(c)save('contacts',{...c,type:'Past client',tags:[...new Set([...(c.tags||[]),'sold with us'])]});tasks(['Send settlement gift to '+nm(d.contact),'Ask '+first(nm(d.contact))+' for a Google review','Offer property management if keeping an investment'])}
+  if(d.pipe==='lease'&&stage==='Lease signed'&&wfOn('wfLeased')){
+    const p=P(d.prop);
+    if(p)save('props',{...p,tenant:d.contact,status:'Leased',leaseStart:T,leaseEnd:add(T,364),paidTo:add(T,14),nextInsp:add(T,90),lastIncrease:T,bondLodged:false,vacantSince:'',vacating:'',rent:p.rent||d.value});
+    if(c)save('contacts',{...c,type:'Tenant'});
+    tasks(['Send ingoing condition report (2 copies) to '+nm(d.contact),'Keys handover and utilities connection info','Collect bond and 2 weeks rent in advance']);
+  }
+  toast(nm(d.contact)+' moved to '+stage,()=>save('deals',old));
+}
+
+/* ---------- UI shell ---------- */
+const VIEWS=[['today','Today'],['pipeline','Pipeline'],['properties','Properties'],['contacts','Contacts'],['automations','Automations'],['import','Import']];
+let cur='today',pipe='mgmt',flt={q:'',t:'',s:''};
+function route(){const h=location.hash.slice(1);cur=VIEWS.some(v=>v[0]===h)?h:'today';render();window.scrollTo(0,0)}
+let tUndo=null,tTimer=0;
+function toast(m,undo){$('#tMsg').textContent=m;tUndo=undo||null;$('#tUndo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('on'),6000)}
+$('#tUndo').onclick=()=>{tUndo&&tUndo();$('#toast').classList.remove('on')};
+
+function render(){
+  const Q=queue(),ready=Q.filter(i=>i.due<=T);
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${k===cur?'on':''}">${l}${k==='today'&&ready.length?`<span class="n">${ready.length}</span>`:''}</a>`).join('');
+  const v=$('#view');
+  ({today:vToday,pipeline:vPipe,properties:vProps,contacts:vContacts,automations:vAuto,import:vImport})[cur](v,Q,ready);
+}
+const chip=ch=>`<span class="chip ${ch.toLowerCase()}">${ch}</span>`;
+
+function stats(){
+  const L=S.props.filter(p=>p.status==='Leased'),roll=L.reduce((a,p)=>a+(+p.rent||0),0);
+  const arr=L.filter(p=>p.paidTo&&p.paidTo<T),owed=arr.reduce((a,p)=>a+p.rent/7*diff(p.paidTo,T),0);
+  const fee=L.reduce((a,p)=>a+(+p.rent||0)*52*(+p.fee||S.cfg.fee||6.5)/100,0);
+  const exp=L.filter(p=>p.leaseEnd&&diff(T,p.leaseEnd)>=0&&diff(T,p.leaseEnd)<=90).length;
+  const vac=S.props.filter(p=>p.status==='Vacant').length;
+  const pipeFee=S.deals.filter(d=>d.pipe==='mgmt'&&!['Signed','Lost'].includes(d.stage)).reduce((a,d)=>a+(+d.value||0),0);
+  return {n:S.props.length,roll,arr,owed,fee,exp,vac,pipeFee};
+}
+function vToday(v,Q,ready){
+  const s=stats(),h=new Date().getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const later=Q.filter(i=>i.due>T),auto=ready.filter(i=>i.mode==='auto'&&i.s.ch!=='Task');
+  const open=S.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
+  const msgs=ready.filter(i=>i.s.ch!=='Task').length,tks=ready.length-msgs;
+  v.innerHTML=`<section class="band"><h1>${hi}${S.cfg.agent?', '+esc(first(S.cfg.agent)):''}. ${ready.length?ready.length+' things are written and ready to go.':'Everything is up to date.'}</h1>
+  <p>${msgs} message${msgs===1?'':'s'} drafted and ${tks} action${tks===1?'':'s'} raised by ${RULES.filter(r=>ruleOn(r.id)).length} automations watching ${s.n} properties and ${S.contacts.length} contacts. ${later.length} more scheduled over the next fortnight.</p>
+  <div class="figs"><div><b>${s.n}</b><span>Properties managed</span></div><div><b>${money(s.roll)}</b><span>Rent roll per week</span></div><div><b>${money(s.fee/12)}</b><span>Management fees per month</span></div><div><b>${s.arr.length} · ${money(s.owed)}</b><span>In arrears</span></div><div><b>${s.exp}</b><span>Leases ending in 90 days</span></div><div><b>${s.vac}</b><span>Vacant</span></div><div><b>${money(s.pipeFee)}</b><span>New business pipeline (fees/yr)</span></div></div></section>
+  <main class="cols"><div>
+   <section class="sec"><div class="sh"><h2>Ready now</h2><span class="muted small">Open any item to check, edit or rewrite before sending</span></div>
+   ${sendBar(auto)}
+   <div class="q">${ready.length?ready.map(qi).join(''):'<div class="empty">Nothing waiting. The automations will raise the next item when it is due.</div>'}</div></section>
+   <section class="sec"><div class="sh"><h2>Coming up</h2><span class="muted small">Next 14 days, written automatically on the day</span></div>
+   <div class="q">${later.length?later.slice(0,40).map(qi).join(''):'<div class="empty">Nothing scheduled in the next fortnight.</div>'}</div></section>
+  </div><div>
+   <section class="sec"><div class="sh"><h2>My tasks</h2><button class="btn s" data-new="tasks">Add task</button></div>
+   <div class="list">${open.length?open.map(t=>`<div class="row"><input type="checkbox" data-done="${esc(t.id)}" aria-label="Done"><div class="x" data-open="tasks:${esc(t.id)}" style="cursor:pointer"><div>${esc(t.title)}</div><div class="small muted">${t.due?`<span class="${t.due<T?'chip red':t.due===T?'chip amb':''}">${esc(rel(t.due))}</span>`:''} ${esc(nm(t.contact))}${t.auto?' · from a workflow':''}</div></div></div>`).join(''):'<div class="empty">No open tasks.</div>'}</div></section>
+   <section class="sec"><div class="sh"><h2>Arrears watch</h2></div>
+   <div class="list">${s.arr.length?s.arr.sort((a,b)=>a.paidTo<b.paidTo?-1:1).map(p=>{const n=diff(p.paidTo,T);return `<div class="row" data-open="props:${esc(p.id)}" style="cursor:pointer"><div class="x"><div>${esc(p.addr)}, ${esc(p.suburb)}</div><div class="small muted">${esc(nm(p.tenant))} · paid to ${esc(fmt(p.paidTo))}</div></div><span class="chip ${n>=10?'red':'amb'}">${n} days</span><b class="nw">${money(p.rent/7*n)}</b></div>`}).join(''):'<div class="empty">Nobody is behind on rent.</div>'}</div></section>
+   <section class="sec"><div class="sh"><h2>Recent activity</h2></div>
+   <div class="list feed">${[...S.log].sort((a,b)=>a.at<b.at?1:-1).slice(0,12).map(l=>`<div class="row"><time>${esc(rel(l.at.slice(0,10)))}</time><div class="x">${esc(l.text)}</div></div>`).join('')||'<div class="empty">No activity yet.</div>'}</div></section>
+  </div></main>`;
+  $('#bRun')&&($('#bRun').onclick=async e=>{e.target.disabled=true;try{const r=await api('/api/run',{method:'POST',body:{force:true}});RUN=r.run;toast(r.skipped?'Not sent: '+r.skipped:`Sent ${r.sent}${r.failed?', '+r.failed+' failed':''}${r.deferred?', '+r.deferred+' held for tomorrow (one per person per day)':''}`)}catch(err){toast(err.message)}e.target.disabled=false});
+}
+function sendBar(auto){
+  const w=RUN||{},hrs=`${w.start??8}:00 to ${w.end??19}:00${w.sunday?'':', Monday to Saturday'}`;
+  if(!PROV.sms&&!PROV.email&&!PROV.dry)return `<div class="batch"><span><b>Sending is not set up yet.</b> Add your SMS and email details on the server (see the README), then autopilot messages go out on their own.</span></div>`;
+  return `<div class="batch"><span>${PROV.dry?'<b>Test mode:</b> messages are recorded but not delivered. ':''}${auto.length?`<b>${auto.length} autopilot message${auto.length>1?'s':''}</b> will send automatically`:'Autopilot sends due messages automatically'} between ${hrs} Sydney time${w.lastRun?', last checked '+esc(w.lastRun.slice(11)):''}.</span>${auto.length?`<button class="btn s p" id="bRun">Send ${auto.length} now</button>`:''}</div>`;}
+function qi(i){
+  const late=i.due<T,to=i.s.ch==='Task'?'For you':(i.who?.name||'Missing contact');
+  const head=i.s.ch==='Task'?i.body:(i.sub||i.r.name);
+  return `<div class="qi"><div class="when ${late?'late':''}">${esc(i.due===T?'Today':fmt(i.due).replace(/^\w+ /,''))}<small>${esc(i.due===T?fmt(T).split(' ')[0]:rel(i.due))}</small></div>
+  <div><div>${chip(i.s.ch)}${i.mode==='auto'&&i.s.ch!=='Task'?'<span class="chip ok">Autopilot</span>':''}<span class="small muted">${esc(i.r.name)}</span>${i.failed?`<span class="chip red" title="${esc(i.failed.error)}">Failed: ${esc(String(i.failed.error).slice(0,60))}</span>`:''}</div><div class="t">${esc(i.s.ch==='Task'?head:to+': '+head)}</div>${i.s.ch!=='Task'?`<div class="m">${esc(i.body)}</div>`:''}</div>
+  <div class="acts">${i.due<=T?(i.s.ch==='Task'?`<button class="btn s p" data-qdone="${esc(i.key)}">Done</button>`:`<button class="btn s p" data-q="${esc(i.key)}">${i.failed?'Retry':'Review and send'}</button>`):`<button class="btn s" data-q="${esc(i.key)}">Preview</button>`}<button class="btn s g" data-skip="${esc(i.key)}">Skip</button></div></div>`;
+}
+async function markSent(i,body,quiet){
+  await save('msgs',{id:i.key,status:i.s.ch==='Task'?'done':'sent',at:now(),ch:i.s.ch,contact:i.contact,prop:i.prop,body,sub:i.sub||''});
+  if(i.s.ch!=='Task'){const c=C(i.contact);if(c&&c.lastTouch!==T)await save('contacts',{...c,lastTouch:T})}
+  logIt((i.s.ch==='Task'?'Done: ':i.s.ch+' to '+(i.who?.name||'')+': ')+(i.s.ch==='Task'?i.body:(i.sub||i.r.name)),{kind:'msg',contact:i.contact,prop:i.prop});
+  if(!quiet)toast(i.s.ch==='Task'?'Marked done':'Logged as sent',()=>del('msgs',i.key));
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy was blocked. Select the text and copy it by hand')}}
+
+/* composer */
+function compose(i){
+  const w=i.who||{};
+  drawer(i.s.ch==='Task'?'Action':i.s.ch+' to '+(w.name||'?'),`
+  <dl class="kv"><dt>Automation</dt><dd>${esc(i.r.name)}, step ${i.i+1} of ${i.r.steps.length}</dd><dt>Due</dt><dd>${esc(fmt(i.due))} (${esc(rel(i.due))})</dd>
+  ${i.s.ch==='SMS'?`<dt>Mobile</dt><dd>${esc(w.phone||'No mobile on file')}${w.smsOptOut?' <span class="chip red">Opted out of SMS</span>':''}</dd>`:''}${i.s.ch==='Email'?`<dt>Email</dt><dd>${esc(w.email||'No email on file')}${w.emailOptOut?' <span class="chip red">Unsubscribed</span>':''}</dd>`:''}${i.failed?`<dt>Last attempt</dt><dd class="muted">${esc(i.failed.error)}</dd>`:''}</dl>
+  ${i.sub?`<label class="f">Subject<input id="cSub" value="${esc(i.sub)}"></label><br>`:''}
+  <label class="f">${i.s.ch==='Task'?'Task':'Message'}<textarea id="cBody" rows="${i.s.ch==='Email'?13:5}">${esc(i.body)}</textarea></label>
+  <div class="small muted" id="cCount"></div>
+  ${PROV.ai&&i.s.ch!=='Task'?`<div class="ai"><input id="cAsk" placeholder="Ask Claude: warmer, shorter, mention the leaking tap..."><button class="btn" id="cAI">Rewrite</button></div>`:''}
+  <p class="note">${i.s.ch==='Task'?'':canSend(i.s.ch)?`Send now delivers it from the server${PROV.dry?' (test mode: recorded, not delivered)':''}${i.marketing?(i.s.ch==='SMS'?' with "Reply STOP to opt out" added':' with an unsubscribe link added'):''}. Use Log if you sent it yourself.`:'Sending is not set up for '+i.s.ch+' yet. Copy it into your phone or email, then log it.'}</p>`,
+  `<button class="btn g" id="cSkip">Skip</button><span class="sp"></span>${i.s.ch!=='Task'?'<button class="btn" id="cCopy">Copy</button>':''}${i.s.ch!=='Task'&&canSend(i.s.ch)?'<button class="btn" id="cLog">Log only</button><button class="btn p" id="cSend">Send now</button>':`<button class="btn p" id="cLog">${i.s.ch==='Task'?'Mark done':'Log as sent'}</button>`}`);
+  const cnt=()=>{if(i.s.ch==='SMS'){const n=$('#cBody').value.length;$('#cCount').textContent=n+' characters, '+Math.ceil(n/160)+' SMS'}};cnt();$('#cBody').oninput=cnt;
+  $('#cSkip').onclick=()=>{skip(i.key);closeD()};
+  $('#cCopy')&&($('#cCopy').onclick=()=>copy(($('#cSub')?'Subject: '+$('#cSub').value+'\n\n':'')+$('#cBody').value));
+  $('#cLog').onclick=()=>{i.sub=$('#cSub')?.value||i.sub;markSent(i,$('#cBody').value);closeD()};
+  $('#cSend')&&($('#cSend').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Sending...';
+    try{const m=await api('/api/send',{method:'POST',body:{key:i.key,body:$('#cBody').value,sub:$('#cSub')?.value||i.sub}});S.msgs[m.id]=m;render();if(m.status==='sent'){closeD();toast(m.dry?'Recorded (test mode, not delivered)':i.s.ch+' sent to '+(w.name||''))}else{toast('Failed: '+m.error);b.disabled=false;b.textContent='Retry'}}
+    catch(err){toast(err.message);b.disabled=false;b.textContent='Send now'}});
+  $('#cAI')&&($('#cAI').onclick=async()=>{
+    const b=$('#cAI'),ask=$('#cAsk').value||'Polish it and keep it natural';b.disabled=true;b.textContent='Writing...';
+    try{const r=await api('/api/ai/rewrite',{method:'POST',body:{text:$('#cBody').value,instruction:ask,ch:i.s.ch,recipient:(w.name||'')+' ('+(w.type||'')+')'}});$('#cBody').value=r.text;cnt()}
+    catch(e){toast(e.message)}
+    b.disabled=false;b.textContent='Rewrite'});
+}
+function skip(key){const i=queue().find(x=>x.key===key);save('msgs',{id:key,status:'skipped',at:now(),contact:i?.contact||''});toast('Skipped',()=>del('msgs',key))}
+
+/* ---------- pipeline ---------- */
+function vPipe(v){
+  const P0=PIPES[pipe],Q=queue();
+  const nx=d=>{const q=Q.find(i=>i.x.d?.id===d.id);return q?`Next: ${q.s.ch} ${rel(q.due).toLowerCase()}`:''};
+  const valf=x=>pipe==='lease'?money(x)+'/wk':money(x);
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">${esc(P0.n)}</h1><button class="btn p" data-new="deals">New deal</button></div>
+  <div class="tabs">${Object.entries(PIPES).map(([k,p])=>`<button data-pipe="${k}" class="${k===pipe?'on':''}">${p.n} (${S.deals.filter(d=>d.pipe===k&&!['Lost','Declined','Settled','Signed','Lease signed'].includes(d.stage)).length})</button>`).join('')}</div>
+  <div class="board">${P0.st.map(st=>{const ds_=S.deals.filter(d=>d.pipe===pipe&&d.stage===st);const tot=ds_.reduce((a,d)=>a+(+d.value||0),0);
+   return `<div class="colm" data-st="${esc(st)}"><h3><span>${esc(st)} · ${ds_.length}</span><span class="muted">${tot?valf(tot):''}</span></h3>${ds_.map(d=>`<div class="card" draggable="true" data-deal="${esc(d.id)}"><div class="t" data-open="deals:${esc(d.id)}">${esc(nm(d.contact)||'No contact')}</div><div class="m">${esc(d.title)}</div><div class="m">${d.value?valf(d.value)+' · ':''}${diff(d.stageAt||T,T)} days in stage</div>${nx(d)?`<div class="nx">${esc(nx(d))}</div>`:''}<select data-mv="${esc(d.id)}" aria-label="Move to stage">${P0.st.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select></div>`).join('')}</div>`}).join('')}</div>
+  <p class="note">Drag a card or use its menu to change stage. Each move restarts that stage's follow up sequence and runs its workflow.</p></main>`;
+  v.querySelectorAll('.card').forEach(c=>c.ondragstart=e=>e.dataTransfer.setData('text/plain',c.dataset.deal));
+  v.querySelectorAll('.colm').forEach(c=>{c.ondragover=e=>{e.preventDefault();c.classList.add('drop')};c.ondragleave=()=>c.classList.remove('drop');c.ondrop=e=>{e.preventDefault();c.classList.remove('drop');const d=S.deals.find(x=>x.id===e.dataTransfer.getData('text/plain'));d&&moveDeal(d,c.dataset.st)}});
+  v.querySelectorAll('[data-mv]').forEach(s=>s.onchange=()=>{const d=S.deals.find(x=>x.id===s.dataset.mv);d&&moveDeal(d,s.value)});
+}
+
+/* ---------- properties ---------- */
+function vProps(v){
+  const L=S.props.filter(p=>(!flt.s||p.status===flt.s)&&(!flt.q||(p.addr+' '+p.suburb+' '+nm(p.owner)+' '+nm(p.tenant)).toLowerCase().includes(flt.q.toLowerCase())));
+  const st=stats();
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">Properties</h1><button class="btn p" data-new="props">Add property</button></div>
+  <p class="muted">${st.n} properties · ${money(st.roll)} per week rent roll · ${money(st.fee)} per year in management fees</p>
+  <div class="filters"><input id="fq" placeholder="Search address, owner or tenant" value="${esc(flt.q)}"><select id="fs"><option value="">All statuses</option>${['Leased','Vacant','Onboarding','Former'].map(s=>`<option ${flt.s===s?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Address</th><th>Owner</th><th>Tenant</th><th class="n">Rent/wk</th><th>Paid to</th><th>Lease ends</th><th>Next inspection</th><th>Status</th></tr></thead><tbody>
+  ${L.map(p=>{const a=p.paidTo&&p.paidTo<T&&p.status==='Leased'?diff(p.paidTo,T):0,le=p.leaseEnd?diff(T,p.leaseEnd):999;
+   return `<tr data-open="props:${esc(p.id)}"><td data-l="Address"><b>${esc(p.addr)}</b><br><span class="muted">${esc(p.suburb)} · ${esc(p.beds||'')} bed</span></td><td data-l="Owner">${esc(nm(p.owner))}</td><td data-l="Tenant">${esc(nm(p.tenant))||'<span class="muted">None</span>'}</td><td class="n" data-l="Rent/wk">${money(p.rent)}</td>
+   <td class="nw" data-l="Paid to">${p.paidTo?esc(fmtY(p.paidTo)):''} ${a?`<span class="chip ${a>=10?'red':'amb'}">${a}d behind</span>`:''}</td><td class="nw" data-l="Lease ends">${esc(fmtY(p.leaseEnd))} ${le<=90&&le>=0?'<span class="chip amb">'+le+'d</span>':''}</td><td class="nw" data-l="Next inspection">${esc(fmtY(p.nextInsp))}</td><td data-l="Status"><span class="chip ${p.status==='Vacant'?'red':p.status==='Leased'?'ok':''}">${esc(p.status)}</span>${p.vacating?' <span class="chip amb">Vacating</span>':''}</td></tr>`}).join('')}
+  </tbody></table></div>${L.length?'':'<div class="empty">No properties match. Add one or import from Eagle.</div>'}</main>`;
+  $('#fq').oninput=e=>{flt.q=e.target.value;const pos=e.target.selectionStart;render();$('#fq').focus();$('#fq').setSelectionRange(pos,pos)};
+  $('#fs').onchange=e=>{flt.s=e.target.value;render()};
+}
+
+/* ---------- contacts ---------- */
+function vContacts(v){
+  const L=S.contacts.filter(c=>(!flt.t||c.type===flt.t)&&(!flt.q||(c.name+' '+c.phone+' '+c.email+' '+c.suburb+' '+(c.tags||[]).join(' ')).toLowerCase().includes(flt.q.toLowerCase()))).sort((a,b)=>a.name.localeCompare(b.name));
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">Contacts</h1><button class="btn p" data-new="contacts">Add contact</button></div>
+  <div class="filters"><input id="fq" placeholder="Search name, phone, email, tag" value="${esc(flt.q)}"><select id="ft"><option value="">All types</option>${TYPES.map(t=>`<option ${flt.t===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Type</th><th>Mobile</th><th>Email</th><th>Suburb</th><th>Last contact</th></tr></thead><tbody>
+  ${L.map(c=>{const lt=c.lastTouch?diff(c.lastTouch,T):null;return `<tr data-open="contacts:${esc(c.id)}"><td data-l="Name"><b>${esc(c.name)}</b>${(c.tags||[]).length?'<br>'+c.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join(''):''}</td><td data-l="Type">${esc(c.type)}</td><td class="nw" data-l="Mobile">${esc(c.phone)}</td><td data-l="Email">${esc(c.email)}</td><td data-l="Suburb">${esc(c.suburb)}</td><td class="nw" data-l="Last contact">${lt===null?'':`<span class="${lt>90?'chip red':''}">${esc(rel(c.lastTouch))}</span>`}</td></tr>`}).join('')}
+  </tbody></table></div>${L.length?'':'<div class="empty">No contacts match.</div>'}</main>`;
+  $('#fq').oninput=e=>{flt.q=e.target.value;const pos=e.target.selectionStart;render();$('#fq').focus();$('#fq').setSelectionRange(pos,pos)};
+  $('#ft').onchange=e=>{flt.t=e.target.value;render()};
+}
+
+/* ---------- automations ---------- */
+function vAuto(v,Q){
+  const grps=[...new Set(RULES.map(r=>r.grp))];
+  const cnt=id=>Q.filter(i=>i.r.id===id).length;
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">Automations</h1></div>
+  <p class="muted" style="max-width:75ch">Each automation watches your properties, deals and contacts and writes the message or task on the right day. <b>Review</b> puts each item in your queue to check. <b>Autopilot</b> sends them automatically from the server during sending hours. Edit any template; fields in braces like {first} or {addr} fill in automatically.</p>
+  <section class="sec" style="margin-top:18px"><h2>Sending</h2>
+  <dl class="kv" style="max-width:760px"><dt>SMS</dt><dd>${PROV.sms?esc(PROV.sms)+(PROV.smsFrom?' from '+esc(PROV.smsFrom):''):'<span class="chip red">Not set up</span>'}</dd><dt>Email</dt><dd>${PROV.email?esc(PROV.email)+' from '+esc(PROV.emailFrom):'<span class="chip red">Not set up</span>'}</dd><dt>Mode</dt><dd>${PROV.dry?'<span class="chip amb">Test mode</span> nothing is delivered (DRY_RUN=true)':'<span class="chip ok">Live</span>'}</dd><dt>Claude</dt><dd>${PROV.ai?'On':'Off (add ANTHROPIC_API_KEY to turn on rewrite and quick capture)'}</dd></dl>
+  <div class="grid2" style="max-width:760px"><label class="f">Send from (hour)<input id="wS" type="number" min="0" max="23" value="${esc(S.cfg.sendStart??RUN.start??8)}"></label><label class="f">Stop at (hour)<input id="wE" type="number" min="1" max="24" value="${esc(S.cfg.sendEnd??RUN.end??19)}"></label><label class="ck"><input type="checkbox" id="wSun" ${(S.cfg.sendSunday??RUN.sunday)?'checked':''}>Send on Sundays</label><label class="ck"><input type="checkbox" id="wPause" ${S.cfg.autopilotPaused?'checked':''}>Pause all autopilot sending</label></div>
+  <div class="ai" style="max-width:760px;margin-top:12px"><select id="tCh" style="width:auto;min-width:6.5em" aria-label="Test channel"><option>SMS</option><option>Email</option></select><input id="tTo" placeholder="Your mobile or email for a test"><button class="btn" id="tGo">Send test</button></div>
+  <p class="note">Autopilot runs every few minutes inside these hours (Sydney time), sends at most one automatic message per person per day, and retries a failed send up to 3 times. Marketing messages (lead nurture, birthdays, anniversaries, keep in touch) get "Reply STOP to opt out" or an unsubscribe link, as the Spam Act requires. Replies and opt-outs come back into the CRM.</p></section>
+  <section class="sec"><h2>Your details</h2><div class="grid2" style="margin-top:10px;max-width:760px"><label class="f">Name used in messages<input id="sAgent" value="${esc(S.cfg.agent||'')}" placeholder="e.g. Michael"></label><label class="f">Default management fee %<input id="sFee" type="number" step="0.1" value="${esc(S.cfg.fee||6.5)}"></label></div></section>
+  ${grps.map(g=>`<section class="sec"><h2 style="margin-bottom:10px">${esc(g)}</h2>${RULES.filter(r=>r.grp===g).map(r=>`<div class="rule"><div class="hd"><label class="sw"><input type="checkbox" data-ron="${r.id}" ${ruleOn(r.id)?'checked':''} aria-label="${esc(r.name)} on"><span></span></label><h3>${esc(r.name)}</h3><span class="small muted">${cnt(r.id)} in queue</span>${r.steps.some(s=>s.ch!=='Task')?`<div class="seg" role="group" aria-label="Mode">${['review','auto'].map(m=>`<button data-mode="${r.id}:${m}" class="${ruleMode(r.id)===m?'on':''}">${m==='auto'?'Autopilot':'Review'}</button>`).join('')}</div>`:''}</div>
+   <p class="small muted" style="margin:6px 0 0">${esc(r.why)}</p>
+   <details><summary>${r.steps.length} step${r.steps.length>1?'s':''}: ${esc(r.steps.map(s=>s.ch+' '+(s.at===0?'day 0':s.at>0?'+'+s.at+'d':s.at+'d')).join(', '))}</summary>
+   ${r.steps.map((s,i)=>`<div class="step"><div>${chip(s.ch)}<div class="small muted" style="margin-top:4px">${s.at===0?'On the day':Math.abs(s.at)+' days '+(s.at<0?'before':'after')}<br>To ${s.to==='me'?'you':s.to}</div></div><div>${s.sub!==undefined?`<input data-sub="${r.id}.${i}" value="${esc((S.cfg.sub||{})[r.id+'.'+i]??s.sub)}" aria-label="Subject" style="margin-bottom:6px">`:''}<textarea data-tpl="${r.id}.${i}" rows="${s.ch==='Email'?7:3}" aria-label="Template">${esc((S.cfg.tpl||{})[r.id+'.'+i]??s.tpl)}</textarea>${(S.cfg.tpl||{})[r.id+'.'+i]!==undefined?`<button class="btn s g" data-reset="${r.id}.${i}">Reset to default</button>`:''}</div></div>`).join('')}
+   </details></div>`).join('')}</section>`).join('')}
+  <section class="sec"><h2 style="margin-bottom:10px">Workflows</h2>${WF.map(w=>`<div class="rule"><div class="hd"><label class="sw"><input type="checkbox" data-wf="${w.id}" ${wfOn(w.id)?'checked':''} aria-label="${esc(w.name)} on"><span></span></label><h3>${esc(w.name)}</h3></div><p class="small muted" style="margin:6px 0 0">${esc(w.why)}</p></div>`).join('')}</section></main>`;
+  const upd=f=>{const c=JSON.parse(JSON.stringify(S.cfg));f(c);saveCfg(c)};
+  v.querySelectorAll('[data-ron]').forEach(e=>e.onchange=()=>upd(c=>{c.rules=c.rules||{};c.rules[e.dataset.ron]={...c.rules[e.dataset.ron],on:e.checked}}));
+  v.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{const[id,m]=e.dataset.mode.split(':');upd(c=>{c.rules=c.rules||{};c.rules[id]={...c.rules[id],mode:m}})});
+  v.querySelectorAll('[data-wf]').forEach(e=>e.onchange=()=>upd(c=>{c.wf=c.wf||{};c.wf[e.dataset.wf]=e.checked}));
+  v.querySelectorAll('[data-tpl]').forEach(e=>e.onchange=()=>upd(c=>{c.tpl=c.tpl||{};c.tpl[e.dataset.tpl]=e.value}));
+  v.querySelectorAll('[data-sub]').forEach(e=>e.onchange=()=>upd(c=>{c.sub=c.sub||{};c.sub[e.dataset.sub]=e.value}));
+  v.querySelectorAll('[data-reset]').forEach(e=>e.onclick=()=>upd(c=>{delete c.tpl[e.dataset.reset];if(c.sub)delete c.sub[e.dataset.reset]}));
+  $('#sAgent').onchange=e=>upd(c=>c.agent=e.target.value.trim());
+  $('#wS').onchange=e=>upd(c=>c.sendStart=Math.min(23,Math.max(0,+e.target.value||8)));
+  $('#wE').onchange=e=>upd(c=>c.sendEnd=Math.min(24,Math.max(1,+e.target.value||19)));
+  $('#wSun').onchange=e=>upd(c=>c.sendSunday=e.target.checked);
+  $('#wPause').onchange=e=>upd(c=>c.autopilotPaused=e.target.checked);
+  $('#tGo').onclick=async e=>{const b=e.target;b.disabled=true;try{const r=await api('/api/test-send',{method:'POST',body:{ch:$('#tCh').value,to:$('#tTo').value}});toast(r.dry?'Test mode: recorded, not delivered':'Test sent to '+r.to)}catch(err){toast(err.message)}b.disabled=false};
+  $('#sFee').onchange=e=>upd(c=>c.fee=+e.target.value||6.5);
+  v.querySelectorAll('details').forEach((d,k)=>{d.open=openDet.has(k);d.ontoggle=()=>d.open?openDet.add(k):openDet.delete(k)});
+}
+const openDet=new Set();
+
+/* ---------- import ---------- */
+const MAPS={contacts:{name:['name','full name','contact name','contact'],first:['first name','firstname','given name'],last:['last name','surname','lastname'],type:['type','contact type','role','category'],phone:['mobile','phone','mobile phone','phone mobile','cell'],email:['email','email address','e-mail'],suburb:['suburb','city','town'],birthday:['birthday','date of birth','dob']},
+ props:{addr:['address','property address','street','street address','property'],suburb:['suburb','city'],owner:['owner','landlord','owner name','landlord name'],tenant:['tenant','tenant name','tenants'],rent:['rent','weekly rent','rent amount','rent per week'],leaseStart:['lease start','start date','lease from'],leaseEnd:['lease end','lease expiry','end date','lease to','expiry'],paidTo:['paid to','rent paid to','paid to date'],nextInsp:['next inspection','inspection due','next routine'],beds:['beds','bedrooms'],status:['status']}};
+let imp={kind:'contacts',rows:[],head:[],map:{}};
+function csv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}else if(c==='"')q=true;else if(c===','||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out}
+function toISO(s){s=String(s||'').trim();if(!s)return '';let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+p2(m[2])+'-'+p2(m[1])}m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''}
+function automap(){imp.map={};const H=imp.head.map(h=>h.toLowerCase().trim());for(const[k,syn]of Object.entries(MAPS[imp.kind])){const i=H.findIndex(h=>syn.includes(h));if(i>=0)imp.map[k]=i}}
+const sampleN=()=>['contacts','props','deals','tasks','jobs','log'].reduce((n,c)=>n+S[c].filter(x=>x.sample).length,0);
+function vImport(v){
+  const F=MAPS[imp.kind];
+  v.innerHTML=`<main style="max-width:980px"><h1>Import from Eagle</h1>
+  <p class="muted" style="max-width:72ch">Export your contacts or properties from Eagle Software as CSV (or copy the rows from a spreadsheet), then drop the file or paste below. Columns are matched automatically; check the mapping, then import. Automations start on imported records straight away, but nothing older than 3 weeks is queued.</p>
+  <details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:600;color:var(--pu2)">Moving from the Claude version?</summary><p class="muted small">In the Claude version, open Import and press "Copy data for the server", then paste it here.</p><textarea id="jTxt" rows="4" placeholder="Paste the copied data"></textarea><div style="margin-top:8px"><button class="btn p" id="jGo">Import everything</button></div></details>
+  <div class="tabs">${['contacts','props'].map(k=>`<button data-ik="${k}" class="${imp.kind===k?'on':''}">${k==='props'?'Properties':'Contacts'}</button>`).join('')}</div>
+  <input type="file" id="iFile" accept=".csv,.txt,.tsv" aria-label="CSV file"><br><br>
+  <textarea id="iTxt" rows="6" placeholder="Or paste CSV here, with a header row"></textarea>
+  <div style="margin:10px 0"><button class="btn" id="iRead">Read data</button></div>
+  ${sampleN()?`<div class="batch" style="margin:0 0 16px"><span>${sampleN()} sample records (from the demo portfolio) are still in the CRM.</span><button class="btn s" id="rmS">Remove sample data</button></div>`:''}
+  ${imp.rows.length?`<h2>Map columns</h2><div class="grid2" style="margin:10px 0 18px">${Object.keys(F).map(k=>`<label class="f">${k}<select data-map="${k}"><option value="">Not used</option>${imp.head.map((h,i)=>`<option value="${i}" ${imp.map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+  <h2>Preview (${imp.rows.length} rows)</h2><div class="scroll" style="margin-top:8px"><table><thead><tr>${imp.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${imp.rows.slice(0,5).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div style="margin-top:14px"><button class="btn p" id="iGo">Import ${imp.rows.length} ${imp.kind==='props'?'properties':'contacts'}</button></div>`:''}</main>`;
+  v.querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{imp.kind=b.dataset.ik;if(imp.head.length)automap();render()});
+  const load=t=>{const r=csv(t);if(r.length<2){toast('Need a header row and at least one data row');return}imp.head=r[0];imp.rows=r.slice(1);automap();render()};
+  $('#rmS')&&($('#rmS').onclick=async e=>{const t=e.target;if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to remove '+sampleN()+' records';return}t.disabled=true;for(const col of COLS){const ids=col==='msgs'?[]:S[col].filter(x=>x.sample).map(x=>x.id);for(const id of ids)await del(col,id)}toast('Sample data removed')});
+  $('#jGo').onclick=async()=>{let d;try{d=JSON.parse($('#jTxt').value)}catch(e){return toast('That is not the copied data. Copy it again.')}try{const r=await api('/api/import-json',{method:'POST',body:d});toast('Imported '+r.imported+' records');await load()}catch(e){toast(e.message)}};
+  $('#iFile').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text())};
+  $('#iRead').onclick=()=>load($('#iTxt').value);
+  v.querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{if(s.value==='')delete imp.map[s.dataset.map];else imp.map[s.dataset.map]=+s.value});
+  $('#iGo')&&($('#iGo').onclick=async()=>{
+    const b=$('#iGo');b.disabled=true;const g=(r,k)=>imp.map[k]!==undefined?String(r[imp.map[k]]||'').trim():'';let n=0;
+    const findC=(name,type)=>{if(!name)return '';let c=S.contacts.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!c){c={id:uid(),name,type,phone:'',email:'',suburb:'',tags:['imported'],lastTouch:T};save('contacts',c)}return c.id};
+    for(const r of imp.rows){
+      if(imp.kind==='contacts'){const name=g(r,'name')||(g(r,'first')+' '+g(r,'last')).trim();if(!name)continue;const ty=TYPES.find(t=>g(r,'type').toLowerCase().includes(t.toLowerCase()))||(/landlord/i.test(g(r,'type'))?'Owner':'Other');
+        await save('contacts',{id:uid(),name,type:ty,phone:g(r,'phone'),email:g(r,'email'),suburb:g(r,'suburb'),birthday:toISO(g(r,'birthday')),tags:['imported'],lastTouch:T})}
+      else{const addr=g(r,'addr');if(!addr)continue;const ten=findC(g(r,'tenant'),'Tenant');
+        await save('props',{id:uid(),addr,suburb:g(r,'suburb'),beds:+g(r,'beds')||'',owner:findC(g(r,'owner'),'Owner'),tenant:ten,rent:+g(r,'rent').replace(/[^\d.]/g,'')||0,status:/vacant/i.test(g(r,'status'))?'Vacant':ten?'Leased':'Vacant',leaseStart:toISO(g(r,'leaseStart')),leaseEnd:toISO(g(r,'leaseEnd')),paidTo:toISO(g(r,'paidTo')),nextInsp:toISO(g(r,'nextInsp')),lastIncrease:toISO(g(r,'leaseStart')),bondLodged:true,fee:S.cfg.fee||6.5,vacating:'',vacantSince:''})}
+      n++;b.textContent='Imported '+n+'...';
+    }
+    logIt('Imported '+n+' '+(imp.kind==='props'?'properties':'contacts')+' from Eagle',{kind:'import'});imp={kind:imp.kind,rows:[],head:[],map:{}};toast('Imported '+n+' records');location.hash=imp.kind==='props'?'properties':'contacts'});
+}
+
+/* ---------- drawer forms ---------- */
+const opts=(a,v)=>a.map(o=>Array.isArray(o)?`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`:`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
+const cOpts=(types)=>[['','None'],...S.contacts.filter(c=>!types||types.includes(c.type)).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name])];
+const pOpts=()=>[['','None'],...S.props.map(p=>[p.id,p.addr+', '+p.suburb])];
+const FORMS={
+ contacts:{n:'contact',f:()=>[['name','Name'],['type','Type','sel',TYPES],['phone','Mobile','tel'],['email','Email','email'],['suburb','Suburb'],['tags','Tags (comma separated)'],['birthday','Birthday','date'],['lastTouch','Last contact','date'],['smsOptOut','Opted out of SMS','chk'],['emailOptOut','Unsubscribed from email','chk'],['notes','Notes','area']]},
+ props:{n:'property',f:()=>[['addr','Street address'],['suburb','Suburb'],['owner','Owner','sel',cOpts()],['tenant','Tenant','sel',cOpts()],['rent','Rent per week','number'],['status','Status','sel',['Leased','Vacant','Onboarding','Former']],['beds','Bedrooms','number'],['fee','Management fee %','number'],['leaseStart','Lease start','date'],['leaseEnd','Lease end','date'],['paidTo','Rent paid to','date'],['nextInsp','Next inspection','date'],['lastIncrease','Last rent increase','date'],['smokeDue','Smoke alarm check due','date'],['insDue','Landlord insurance due','date'],['vacating','Tenant vacating on','date'],['vacantSince','Vacant since','date'],['bondLodged','Bond lodged','chk'],['notes','Notes','area']]},
+ deals:{n:'deal',f:d=>[['pipe','Pipeline','sel',Object.entries(PIPES).map(([k,p])=>[k,p.n])],['stage','Stage','sel',PIPES[d.pipe||pipe].st],['contact','Contact','sel',cOpts()],['title','Title'],['value','Value ('+PIPES[d.pipe||pipe].val+')','number'],['prop','Property','sel',pOpts()],['stageAt','In stage since','date'],['notes','Notes','area']]},
+ tasks:{n:'task',f:()=>[['title','Task'],['due','Due','date'],['contact','Contact','sel',cOpts()],['prop','Property','sel',pOpts()],['done','Done','chk']]},
+ jobs:{n:'maintenance job',f:()=>[['desc','Job'],['prop','Property','sel',pOpts()],['tradie','Tradie','sel',cOpts(['Tradie'])],['opened','Opened','date'],['status','Status','sel',['Open','Done']]]}
+};
+function drawer(title,body,foot){$('#dT').textContent=title;$('#dB').innerHTML=body;$('#dF').innerHTML=foot;$('#drw').classList.add('on');$('#drw').setAttribute('aria-hidden','false');$('#scrim').classList.add('on');$('#dB').scrollTop=0}
+function closeD(){$('#drw').classList.remove('on');$('#drw').setAttribute('aria-hidden','true');$('#scrim').classList.remove('on')}
+$('#dX').onclick=closeD;$('#scrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+function field([k,l,t,o],v){
+  if(t==='sel')return `<label class="f">${l}<select id="f_${k}">${opts(o,v??'')}</select></label>`;
+  if(t==='chk')return `<label class="ck"><input type="checkbox" id="f_${k}" ${v?'checked':''}>${l}</label>`;
+  if(t==='area')return `<label class="f" style="grid-column:1/-1">${l}<textarea id="f_${k}">${esc(v)}</textarea></label>`;
+  return `<label class="f">${l}<input id="f_${k}" type="${t||'text'}" value="${esc(k==='tags'?(v||[]).join(', '):v)}"></label>`;
+}
+function openForm(col,id,preset={}){
+  const F=FORMS[col],o=id?{...S[col].find(x=>x.id===id)}:{id:uid(),...preset},isNew=!id;
+  const fs=F.f(o);let extra='';
+  if(!isNew&&col==='contacts'){
+    const ps=S.props.filter(p=>p.owner===id||p.tenant===id),dls=S.deals.filter(d=>d.contact===id),up=queue().filter(i=>i.contact===id);
+    const hist=[...S.log.filter(l=>l.contact===id).map(l=>({at:l.at,t:l.text})),...Object.values(S.msgs).filter(m=>m.contact===id&&m.status==='sent').map(m=>({at:m.at,t:m.ch+' sent: '+(m.sub||String(m.body||'').slice(0,80))}))].sort((a,b)=>a.at<b.at?1:-1);
+    extra=`<div class="acts" style="justify-content:flex-start;margin-bottom:14px">${o.phone?`<a class="btn s" href="tel:${esc(o.phone.replace(/\s/g,''))}">Call ${esc(o.phone)}</a>`:''}${o.email?`<span class="btn s" style="cursor:text">${esc(o.email)}</span>`:''}<button class="btn s" data-new="deals" data-c="${esc(id)}">New deal</button><button class="btn s" data-new="tasks" data-c="${esc(id)}">New task</button></div>
+    ${ps.length?`<h3>Properties</h3><div class="list" style="margin:6px 0 16px">${ps.map(p=>`<div class="row" data-open="props:${esc(p.id)}" style="cursor:pointer"><div class="x">${esc(p.addr)}, ${esc(p.suburb)}</div><span class="chip">${p.owner===id?'Owner':'Tenant'}</span></div>`).join('')}</div>`:''}
+    ${dls.length?`<h3>Deals</h3><div class="list" style="margin:6px 0 16px">${dls.map(d=>`<div class="row" data-open="deals:${esc(d.id)}" style="cursor:pointer"><div class="x">${esc(d.title)}</div><span class="chip">${esc(d.stage)}</span></div>`).join('')}</div>`:''}
+    ${up.length?`<h3>Automations queued</h3><div class="list" style="margin:6px 0 16px">${up.map(i=>`<div class="row"><div class="x">${chip(i.s.ch)}${esc(i.sub||i.r.name)}</div><span class="small muted nw">${esc(rel(i.due))}</span></div>`).join('')}</div>`:''}
+    ${hist.length?`<h3>History</h3><div class="list feed" style="margin:6px 0 16px">${hist.slice(0,15).map(h=>`<div class="row"><time>${esc(fmtY(h.at))}</time><div class="x">${esc(h.t)}</div></div>`).join('')}</div>`:''}<h3 style="margin-bottom:8px">Details</h3>`;
+  }
+  if(!isNew&&col==='props'){
+    const js=S.jobs.filter(j=>j.prop===id),up=queue().filter(i=>i.prop===id);
+    extra=`<div class="acts" style="justify-content:flex-start;margin-bottom:14px"><button class="btn s" data-new="jobs" data-p="${esc(id)}">Log maintenance</button><button class="btn s" data-new="tasks" data-p="${esc(id)}">New task</button></div>
+    <h3>Maintenance</h3><div class="list" style="margin:6px 0 16px">${js.map(j=>`<div class="row" data-open="jobs:${esc(j.id)}" style="cursor:pointer"><div class="x">${esc(j.desc)}<div class="small muted">${esc(nm(j.tradie))} · opened ${esc(rel(j.opened))}</div></div><span class="chip ${j.status==='Open'?'amb':'ok'}">${esc(j.status)}</span></div>`).join('')||'<div class="row muted small">No jobs logged.</div>'}</div>
+    ${up.length?`<h3>Automations queued</h3><div class="list" style="margin:6px 0 16px">${up.map(i=>`<div class="row"><div class="x">${chip(i.s.ch)}${esc(i.s.ch==='Task'?i.body:i.sub||i.r.name)}</div><span class="small muted nw">${esc(rel(i.due))}</span></div>`).join('')}</div>`:''}<h3 style="margin-bottom:8px">Details</h3>`;
+  }
+  drawer((isNew?'New ':'')+(isNew?F.n:(o.name||o.addr||o.title||o.desc||F.n)),extra+`<form id="fF" class="grid2">${fs.map(x=>field(x,o[x[0]])).join('')}</form>`,
+   `${isNew?'':`<button class="btn danger" id="fDel">Delete</button>`}<span class="sp"></span><button class="btn" id="fCancel">Cancel</button><button class="btn p" id="fSave">Save</button>`);
+  if(col==='deals')$('#f_pipe').onchange=e=>{$('#f_stage').innerHTML=opts(PIPES[e.target.value].st)};
+  $('#fCancel').onclick=closeD;
+  $('#fSave').onclick=async()=>{
+    const n={...o};for(const[k,,t]of F.f({pipe:$('#f_pipe')?.value})){const el=$('#f_'+k);if(!el)continue;n[k]=t==='chk'?el.checked:t==='number'?(el.value===''?'':+el.value):k==='tags'?el.value.split(',').map(s=>s.trim()).filter(Boolean):el.value}
+    if(col==='contacts'&&!n.name)return toast('Add a name');
+    if(col==='props'&&!n.addr)return toast('Add an address');
+    if(col==='deals'){n.stageAt=n.stageAt||T;n.created=n.created||T;if(!isNew&&o.stage!==n.stage){closeD();const base={...n,stage:o.stage};await save('deals',base);return moveDeal(base,n.stage)}}
+    if(col==='jobs'&&isNew){n.opened=n.opened||T;n.status=n.status||'Open'}
+    if(col==='contacts'&&isNew)n.lastTouch=n.lastTouch||T;
+    closeD();await save(col,n);
+    if(isNew)logIt('Added '+F.n+': '+(n.name||n.addr||n.title||n.desc),{kind:col,contact:col==='contacts'?n.id:n.contact,prop:col==='props'?n.id:n.prop});
+    toast('Saved');
+  };
+  $('#fDel')&&($('#fDel').onclick=e=>{const b=e.target;if(b.dataset.sure){closeD();del(col,o.id);toast('Deleted',()=>save(col,o))}else{b.dataset.sure=1;b.textContent='Tap again to delete'}});
+}
+
+/* ---------- global clicks ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-new],[data-q],[data-qdone],[data-skip],[data-pipe],[data-done]');if(!t)return;
+  if(t.dataset.done){const k=S.tasks.find(x=>x.id===t.dataset.done);if(k){save('tasks',{...k,done:true});logIt('Done: '+k.title,{contact:k.contact,prop:k.prop});toast('Task done',()=>save('tasks',k))}return}
+  if(e.target.closest('select'))return;
+  if(t.dataset.open){const[c,id]=t.dataset.open.split(':');openForm(c,id)}
+  else if(t.dataset.new){const pre={};if(t.dataset.c)pre.contact=t.dataset.c;if(t.dataset.p)pre.prop=t.dataset.p;if(t.dataset.new==='deals'){pre.pipe=pipe;pre.stage=PIPES[pipe].st[0];pre.stageAt=T}if(t.dataset.new==='tasks')pre.due=T;if(t.dataset.new==='jobs'){pre.opened=T;pre.status='Open'}if(t.dataset.new==='props')pre.status='Leased';openForm(t.dataset.new,null,pre)}
+  else if(t.dataset.q){const i=queue().find(x=>x.key===t.dataset.q);i&&compose(i)}
+  else if(t.dataset.qdone){const i=queue().find(x=>x.key===t.dataset.qdone);i&&markSent(i,i.body)}
+  else if(t.dataset.skip)skip(t.dataset.skip);
+  else if(t.dataset.pipe){pipe=t.dataset.pipe;render()}
+});
+
+/* ---------- quick capture ---------- */
+$('#capF').onsubmit=async e=>{
+  e.preventDefault();const txt=$('#capI').value.trim();if(!txt)return;const b=$('#capB');b.disabled=true;b.textContent='Reading...';
+  let r=null;
+  if(PROV.ai){try{r=await api('/api/ai/capture',{method:'POST',body:{note:txt}})}catch(err){r=null}}
+  if(!r||typeof r!=='object'){const ph=txt.match(/(?:\+?61|0)4[\d\s]{8,11}/),em=txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/);const nmm=txt.match(/(?:from|name is|I'm|I am)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/);
+    r={name:nmm?nmm[1]:(em?em[0].split('@')[0]:'New enquiry'),phone:ph?ph[0].trim():'',email:em?em[0]:'',suburb:'',type:'Lead',pipe:/sell|apprais|sale/i.test(txt)?'sales':/rent|lease|apply|inspect/i.test(txt)&&!/manag|landlord/i.test(txt)?'lease':'mgmt',title:txt.slice(0,60),value:0,task:'Call back: '+txt.slice(0,60),taskDue:T,summary:txt.slice(0,80)}}
+  let c=S.contacts.find(x=>(r.email&&x.email===r.email)||(r.phone&&x.phone.replace(/\D/g,'')===String(r.phone).replace(/\D/g,'')));
+  if(!c){c={id:uid(),name:r.name||'New enquiry',type:TYPES.includes(r.type)?r.type:'Lead',phone:r.phone||'',email:r.email||'',suburb:r.suburb||'',tags:['quick capture'],lastTouch:T,notes:txt};await save('contacts',c)}
+  else await save('contacts',{...c,notes:((c.notes||'')+'\n'+T+': '+txt).trim()});
+  let msg='Saved '+c.name;
+  if(PIPES[r.pipe]){await save('deals',{id:uid(),pipe:r.pipe,stage:PIPES[r.pipe].st[0],contact:c.id,title:r.title||'New enquiry',value:+r.value||0,stageAt:T,created:T});msg+=' and started the '+PIPES[r.pipe].n.toLowerCase()+' sequence'}
+  if(r.task)await save('tasks',{id:uid(),title:r.task,due:/^\d{4}-\d\d-\d\d$/.test(r.taskDue||'')?r.taskDue:T,done:false,contact:c.id});
+  logIt('Captured: '+(r.summary||txt.slice(0,80)),{kind:'lead',contact:c.id});
+  $('#capI').value='';b.disabled=false;b.textContent='Capture';toast(msg,null);
+};
+
+/* ---------- boot ---------- */
+async function load(){
+  const d=await api('/api/state');
+  for(const c of COLS)S[c]=d[c]||(c==='msgs'?{}:[]);S.cfg=d.cfg||{};PROV=d.providers||{};ME=d.me||'';RUN=d.run||{};T=d.today||E.today();
+  render();
+}
+function live(){
+  const es=new EventSource('/api/events');
+  es.onopen=()=>{online=true;$('#stat').innerHTML='<b>●</b> Live · '+esc(ME)+(PROV.dry?' · test mode':'')};
+  es.onmessage=e=>{const {col,id,data}=JSON.parse(e.data);
+    if(col==='cfg')S.cfg=data||{};else if(col==='msgs'){if(data)S.msgs[id]=data;else delete S.msgs[id]}else{const a=S[col];if(!a)return;const i=a.findIndex(x=>x.id===id);if(!data){if(i>=0)a.splice(i,1)}else if(i<0)a.push(data);else a[i]=data}
+    clearTimeout(live.t);live.t=setTimeout(()=>{const ae=document.activeElement;if(!(ae&&$('#view').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()},150)};
+  es.onerror=()=>{online=false;$('#stat').textContent='Reconnecting...'};
+}
+window.addEventListener('hashchange',route);
+route();
+load().then(live).catch(e=>{$('#stat').textContent='Could not load: '+e.message});
+setInterval(()=>{const t=E.today();if(t!==T){T=t;load()}else api('/api/state').then(d=>{RUN=d.run||RUN}).catch(()=>{})},5*60000);
+}
+</script>
+</body>
+</html>

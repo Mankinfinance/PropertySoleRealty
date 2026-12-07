@@ -145,9 +145,11 @@ label.f input,label.f select,label.f textarea{margin-top:4px;color:var(--ink);fo
 .empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .ai{display:flex;gap:8px;margin-top:8px}
+.ai .btn{flex:none}
 .kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:14px;margin:6px 0 14px}
 .kv dt{color:var(--mute)}
 .kv dd{margin:0}
+.db a{color:var(--pu2)}
 @media(prefers-reduced-motion:reduce){.drawer,.sw span,.sw span::after{transition:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.top .status{display:none}}
 </style>
@@ -178,9 +180,9 @@ const queue=()=>E.queue(T);
 const rel=s=>{const n=diff(T,s);return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n<0?(-n)+' days ago':'In '+n+' days'};
 const now=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return T+'T'+p.hour+':'+p.minute};
 
-let S={contacts:[],props:[],deals:[],tasks:[],jobs:[],log:[],msgs:{},cfg:{}};
+let S={contacts:[],props:[],deals:[],tasks:[],jobs:[],apps:[],bookings:[],log:[],msgs:{},cfg:{}};
 let PROV={},ME='',RUN={},online=false;
-const COLS=['contacts','props','deals','tasks','jobs','log','msgs'];
+const COLS=['contacts','props','deals','tasks','jobs','apps','bookings','log','msgs'];
 const canSend=ch=>ch==='SMS'?!!(PROV.sms||PROV.dry):ch==='Email'?!!(PROV.email||PROV.dry):false;
 
 /* ---------- storage: the server ---------- */
@@ -231,7 +233,7 @@ async function moveDeal(d,stage){
 }
 
 /* ---------- UI shell ---------- */
-const VIEWS=[['today','Today'],['pipeline','Pipeline'],['properties','Properties'],['contacts','Contacts'],['automations','Automations'],['import','Import']];
+const VIEWS=[['today','Today'],['pipeline','Pipeline'],['properties','Properties'],['maintenance','Maintenance'],['leasing','Leasing'],['contacts','Contacts'],['automations','Automations'],['import','Import']];
 let cur='today',pipe='mgmt',flt={q:'',t:'',s:''};
 function route(){const h=location.hash.slice(1);cur=VIEWS.some(v=>v[0]===h)?h:'today';render();window.scrollTo(0,0)}
 let tUndo=null,tTimer=0;
@@ -240,9 +242,9 @@ $('#tUndo').onclick=()=>{tUndo&&tUndo();$('#toast').classList.remove('on')};
 
 function render(){
   const Q=queue(),ready=Q.filter(i=>i.due<=T);
-  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${k===cur?'on':''}">${l}${k==='today'&&ready.length?`<span class="n">${ready.length}</span>`:''}</a>`).join('');
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${k===cur?'on':''}">${l}${k==='today'&&ready.length?`<span class="n">${ready.length}</span>`:''}${k==='maintenance'&&S.jobs.some(j=>jst(j.status)==='New')?`<span class="n">${S.jobs.filter(j=>jst(j.status)==='New').length}</span>`:''}${k==='leasing'&&(S.apps||[]).some(a=>a.status==='New')?`<span class="n">${S.apps.filter(a=>a.status==='New').length}</span>`:''}</a>`).join('');
   const v=$('#view');
-  ({today:vToday,pipeline:vPipe,properties:vProps,contacts:vContacts,automations:vAuto,import:vImport})[cur](v,Q,ready);
+  ({today:vToday,pipeline:vPipe,properties:vProps,maintenance:vMaint,leasing:vLease,contacts:vContacts,automations:vAuto,import:vImport})[cur](v,Q,ready);
 }
 const chip=ch=>`<span class="chip ${ch.toLowerCase()}">${ch}</span>`;
 
@@ -380,6 +382,7 @@ function vAuto(v,Q){
   <div class="ai" style="max-width:760px;margin-top:12px"><select id="tCh" style="width:auto;min-width:6.5em" aria-label="Test channel"><option>SMS</option><option>Email</option></select><input id="tTo" placeholder="Your mobile or email for a test"><button class="btn" id="tGo">Send test</button></div>
   <p class="note">Autopilot runs every few minutes inside these hours (Sydney time), sends at most one automatic message per person per day, and retries a failed send up to 3 times. Marketing messages (lead nurture, birthdays, anniversaries, keep in touch) get "Reply STOP to opt out" or an unsubscribe link, as the Spam Act requires. Replies and opt-outs come back into the CRM.</p></section>
   <section class="sec"><h2>Your details</h2><div class="grid2" style="margin-top:10px;max-width:760px"><label class="f">Name used in messages<input id="sAgent" value="${esc(S.cfg.agent||'')}" placeholder="e.g. Michael"></label><label class="f">Default management fee %<input id="sFee" type="number" step="0.1" value="${esc(S.cfg.fee||6.5)}"></label></div></section>
+  ${maintSettings()}
   ${grps.map(g=>`<section class="sec"><h2 style="margin-bottom:10px">${esc(g)}</h2>${RULES.filter(r=>r.grp===g).map(r=>`<div class="rule"><div class="hd"><label class="sw"><input type="checkbox" data-ron="${r.id}" ${ruleOn(r.id)?'checked':''} aria-label="${esc(r.name)} on"><span></span></label><h3>${esc(r.name)}</h3><span class="small muted">${cnt(r.id)} in queue</span>${r.steps.some(s=>s.ch!=='Task')?`<div class="seg" role="group" aria-label="Mode">${['review','auto'].map(m=>`<button data-mode="${r.id}:${m}" class="${ruleMode(r.id)===m?'on':''}">${m==='auto'?'Autopilot':'Review'}</button>`).join('')}</div>`:''}</div>
    <p class="small muted" style="margin:6px 0 0">${esc(r.why)}</p>
    <details><summary>${r.steps.length} step${r.steps.length>1?'s':''}: ${esc(r.steps.map(s=>s.ch+' '+(s.at===0?'day 0':s.at>0?'+'+s.at+'d':s.at+'d')).join(', '))}</summary>
@@ -400,6 +403,11 @@ function vAuto(v,Q){
   $('#wPause').onchange=e=>upd(c=>c.autopilotPaused=e.target.checked);
   $('#tGo').onclick=async e=>{const b=e.target;b.disabled=true;try{const r=await api('/api/test-send',{method:'POST',body:{ch:$('#tCh').value,to:$('#tTo').value}});toast(r.dry?'Test mode: recorded, not delivered':'Test sent to '+r.to)}catch(err){toast(err.message)}b.disabled=false};
   $('#sFee').onchange=e=>upd(c=>c.fee=+e.target.value||6.5);
+  $('#mMob').onchange=e=>upd(c=>c.officeMobile=e.target.value.trim());
+  $('#mEm').onchange=e=>upd(c=>c.officeEmail=e.target.value.trim());
+  $('#mLim').onchange=e=>upd(c=>c.approvalLimit=Math.max(0,+e.target.value||0));
+  $('#mAuto').onchange=e=>upd(c=>c.autoDispatchUrgent=e.target.checked);
+  v.querySelectorAll('[data-trade]').forEach(e=>e.onchange=()=>upd(c=>{c.trades={...(c.trades||{}),[e.dataset.trade]:e.value};if(!e.value)delete c.trades[e.dataset.trade]}));
   v.querySelectorAll('details').forEach((d,k)=>{d.open=openDet.has(k);d.ontoggle=()=>d.open?openDet.add(k):openDet.delete(k)});
 }
 const openDet=new Set();
@@ -411,24 +419,25 @@ let imp={kind:'contacts',rows:[],head:[],map:{}};
 function csv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}else if(c==='"')q=true;else if(c===','||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out}
 function toISO(s){s=String(s||'').trim();if(!s)return '';let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+p2(m[2])+'-'+p2(m[1])}m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''}
 function automap(){imp.map={};const H=imp.head.map(h=>h.toLowerCase().trim());for(const[k,syn]of Object.entries(MAPS[imp.kind])){const i=H.findIndex(h=>syn.includes(h));if(i>=0)imp.map[k]=i}}
-const sampleN=()=>['contacts','props','deals','tasks','jobs','log'].reduce((n,c)=>n+S[c].filter(x=>x.sample).length,0);
+const sampleN=()=>['contacts','props','deals','tasks','jobs','apps','bookings','log'].reduce((n,c)=>n+S[c].filter(x=>x.sample).length,0);
 function vImport(v){
-  const F=MAPS[imp.kind];
+  const F=MAPS[imp.kind]||{},R=imp.kind==='rent';
   v.innerHTML=`<main style="max-width:980px"><h1>Import from Eagle</h1>
   <p class="muted" style="max-width:72ch">Export your contacts or properties from Eagle Software as CSV (or copy the rows from a spreadsheet), then drop the file or paste below. Columns are matched automatically; check the mapping, then import. Automations start on imported records straight away, but nothing older than 3 weeks is queued.</p>
   <details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:600;color:var(--pu2)">Moving from the Claude version?</summary><p class="muted small">In the Claude version, open Import and press "Copy data for the server", then paste it here.</p><textarea id="jTxt" rows="4" placeholder="Paste the copied data"></textarea><div style="margin-top:8px"><button class="btn p" id="jGo">Import everything</button></div></details>
-  <div class="tabs">${['contacts','props'].map(k=>`<button data-ik="${k}" class="${imp.kind===k?'on':''}">${k==='props'?'Properties':'Contacts'}</button>`).join('')}</div>
-  <input type="file" id="iFile" accept=".csv,.txt,.tsv" aria-label="CSV file"><br><br>
+  <div class="tabs">${['contacts','props','rent'].map(k=>`<button data-ik="${k}" class="${imp.kind===k?'on':''}">${k==='props'?'Properties':k==='rent'?'Rent paid to':'Contacts'}</button>`).join('')}</div>
+  ${R?rentUI():`<input type="file" id="iFile" accept=".csv,.txt,.tsv" aria-label="CSV file"><br><br>
   <textarea id="iTxt" rows="6" placeholder="Or paste CSV here, with a header row"></textarea>
   <div style="margin:10px 0"><button class="btn" id="iRead">Read data</button></div>
   ${sampleN()?`<div class="batch" style="margin:0 0 16px"><span>${sampleN()} sample records (from the demo portfolio) are still in the CRM.</span><button class="btn s" id="rmS">Remove sample data</button></div>`:''}
   ${imp.rows.length?`<h2>Map columns</h2><div class="grid2" style="margin:10px 0 18px">${Object.keys(F).map(k=>`<label class="f">${k}<select data-map="${k}"><option value="">Not used</option>${imp.head.map((h,i)=>`<option value="${i}" ${imp.map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
   <h2>Preview (${imp.rows.length} rows)</h2><div class="scroll" style="margin-top:8px"><table><thead><tr>${imp.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${imp.rows.slice(0,5).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <div style="margin-top:14px"><button class="btn p" id="iGo">Import ${imp.rows.length} ${imp.kind==='props'?'properties':'contacts'}</button></div>`:''}</main>`;
-  v.querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{imp.kind=b.dataset.ik;if(imp.head.length)automap();render()});
+  <div style="margin-top:14px"><button class="btn p" id="iGo">Import ${imp.rows.length} ${imp.kind==='props'?'properties':'contacts'}</button></div>`:''}`}</main>`;
+  v.querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{imp.kind=b.dataset.ik;if(imp.head.length&&MAPS[imp.kind])automap();render()});
   const load=t=>{const r=csv(t);if(r.length<2){toast('Need a header row and at least one data row');return}imp.head=r[0];imp.rows=r.slice(1);automap();render()};
   $('#rmS')&&($('#rmS').onclick=async e=>{const t=e.target;if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to remove '+sampleN()+' records';return}t.disabled=true;for(const col of COLS){const ids=col==='msgs'?[]:S[col].filter(x=>x.sample).map(x=>x.id);for(const id of ids)await del(col,id)}toast('Sample data removed')});
   $('#jGo').onclick=async()=>{let d;try{d=JSON.parse($('#jTxt').value)}catch(e){return toast('That is not the copied data. Copy it again.')}try{const r=await api('/api/import-json',{method:'POST',body:d});toast('Imported '+r.imported+' records');await load()}catch(e){toast(e.message)}};
+  if(R){rentWire();return}
   $('#iFile').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text())};
   $('#iRead').onclick=()=>load($('#iTxt').value);
   v.querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{if(s.value==='')delete imp.map[s.dataset.map];else imp.map[s.dataset.map]=+s.value});
@@ -445,16 +454,168 @@ function vImport(v){
     logIt('Imported '+n+' '+(imp.kind==='props'?'properties':'contacts')+' from Eagle',{kind:'import'});imp={kind:imp.kind,rows:[],head:[],map:{}};toast('Imported '+n+' records');location.hash=imp.kind==='props'?'properties':'contacts'});
 }
 
+/* ---------- maintenance ---------- */
+const jst=s=>s==='Open'?'Work order sent':s==='Done'?'Completed':(s||'New');
+const jobAge=j=>diff(String(j.opened||T).slice(0,10),T);
+const nextJobNo=()=>1000+S.jobs.reduce((m,j)=>Math.max(m,(+j.no||1000)-1000),0)+1;
+const fileLink=n=>n.endsWith('.pdf')?`<a class="btn s" href="/files/${esc(n)}" target="_blank" rel="noopener">PDF</a>`:`<a href="/files/${esc(n)}" target="_blank" rel="noopener"><img src="/files/${esc(n)}" alt="Uploaded photo" style="width:92px;height:92px;object-fit:cover;border-radius:8px;display:block"></a>`;
+function vMaint(v){
+  const lim=S.cfg.approvalLimit??500,live=S.jobs.filter(j=>jst(j.status)!=='Closed');
+  const done30=S.jobs.filter(j=>jst(j.status)==='Closed'&&j.completedAt&&diff(j.completedAt.slice(0,10),T)<=30).length;
+  const urg=live.filter(j=>j.urgent&&!['Completed'].includes(jst(j.status))).length;
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">Maintenance</h1><button class="btn p" data-new="jobs">New job</button></div>
+  <p class="muted" style="max-width:82ch">Tenants report repairs on their property's repair link (open a property, then Public links). Urgent repairs on the NSW list go straight to your preferred tradie. Tradies book, quote and finish jobs from their work order link, and quotes over ${money(lim)} go to the owner to approve on their phone. Every step texts the tenant, and the Maintenance automations chase anything that stalls.</p>
+  <p>${urg?`<span class="chip red">${urg} urgent open</span>`:''}<span class="chip">${live.length} open</span><span class="chip ok">${done30} closed in 30 days</span></p>
+  <div class="board" style="margin-top:12px">${E.JOBST.filter(s=>s!=='Closed').map(st=>{const js=live.filter(j=>jst(j.status)===st).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||jobAge(b)-jobAge(a));
+   return `<div class="colm"><h3><span>${esc(st)} · ${js.length}</span></h3>${js.map(j=>{const p=P(j.prop),a=jobAge(j);return `<div class="card" data-job="${esc(j.id)}" style="cursor:pointer"><div class="t">${j.urgent?'<span class="chip red">Urgent</span>':''}${j.no?'#'+esc(j.no)+' ':''}${esc(p?p.addr:'No property')}</div><div class="m">${esc(j.desc)}</div><div class="m">${esc(nm(j.tradie)||'No tradie yet')}${j.estimate?' · '+money(j.estimate):''} · <span class="${a>=7&&st!=='Completed'?'chip amb':''}">${a} day${a===1?'':'s'} old</span></div>${j.bookedFor?`<div class="nx">Booked ${esc(fmt(j.bookedFor.slice(0,10)))} ${esc(E.hm(j.bookedFor))}</div>`:''}${(j.photos||[]).length?`<div class="nx">${j.photos.length} photo${j.photos.length>1?'s':''} from tenant</div>`:''}</div>`}).join('')||'<div class="small muted" style="padding:6px">Nothing here</div>'}</div>`}).join('')}</div>
+  <p class="note">Completed jobs wait here until you check the invoice and close them.</p></main>`;
+}
+function jobDrawer(id){
+  const j=S.jobs.find(x=>x.id===id);if(!j)return;
+  const p=P(j.prop),lim=+(p?.approvalLimit||S.cfg.approvalLimit||500),st=jst(j.status);
+  const files=[...(j.photos||[]),...(j.completionPhotos||[]),...(j.invoiceFiles||[])];
+  drawer('Job'+(j.no?' #'+j.no:''),`
+  <dl class="kv"><dt>Property</dt><dd>${p?`<button class="btn s g" style="padding:0" data-open="props:${esc(p.id)}">${esc(p.addr+', '+p.suburb)}</button>`:'None'}</dd><dt>Status</dt><dd><span class="chip">${esc(st)}</span>${j.urgent?'<span class="chip red">Urgent</span>':''}</dd><dt>Problem</dt><dd>${esc(j.desc)}</dd>
+  ${j.reportedBy?`<dt>Reported by</dt><dd>${esc(j.reportedBy)} ${esc(j.reporterPhone||'')}</dd>`:''}${j.access?`<dt>Access</dt><dd>${esc(j.access)}${j.pets?'. Pets at the property':''}</dd>`:''}
+  ${j.estimate?`<dt>Quote</dt><dd>${money(j.estimate)}${j.approvedAt?' <span class="chip ok">Owner approved</span>':''}${j.quoteNotes?'<br><span class="muted">'+esc(j.quoteNotes)+'</span>':''}</dd>`:''}
+  ${j.ownerNote?`<dt>Owner's note</dt><dd>${esc(j.ownerNote)}</dd>`:''}${j.bookedFor?`<dt>Booked</dt><dd>${esc(fmt(j.bookedFor.slice(0,10)))} at ${esc(E.hm(j.bookedFor))}</dd>`:''}
+  ${j.workNotes?`<dt>Work done</dt><dd>${esc(j.workNotes)}${j.invoice?'<br>Invoice '+money(j.invoice):''}</dd>`:''}<dt>Opened</dt><dd>${esc(fmtY(String(j.opened||'').slice(0,10)))}</dd></dl>
+  ${files.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${files.map(fileLink).join('')}</div>`:''}
+  <div class="grid2"><label class="f">Tradie<select id="jTr">${opts(cOpts(['Tradie']),j.tradie||'')}</select></label><label class="f">Category<select id="jCat">${opts(E.CATS,j.category||'Other')}</select></label>
+  <label class="f">Quote amount ($)<input id="jEst" type="number" min="0" value="${esc(j.estimate||'')}"></label><label class="f">Status<select id="jSt">${opts(E.JOBST,st)}</select></label>
+  <label class="f" style="grid-column:1/-1">Job description<textarea id="jDesc" rows="3">${esc(j.desc)}</textarea></label></div>
+  <p class="note">Jobs up to ${money(lim)} can go straight to the tradie. Over that, ask the owner: they get a link to approve, decline or ask for a call, and their approval sends the work order by itself.</p>
+  ${j.key?`<p class="small">Tradie's link: <a href="/w/${esc(j.key)}" target="_blank" rel="noopener">/w/${esc(j.key)}</a></p>`:''}${j.approveKey?`<p class="small">Owner's approval link: <a href="/a/${esc(j.approveKey)}" target="_blank" rel="noopener">/a/${esc(j.approveKey)}</a></p>`:''}`,
+  `<button class="btn danger" id="jDel">Delete</button><span class="sp"></span><button class="btn" id="jSave">Save</button><button class="btn" id="jAsk">Ask owner</button><button class="btn p" id="jWO">${j.key&&st!=='New'?'Resend':'Send'} work order</button>`);
+  const cur=()=>{const n={...S.jobs.find(x=>x.id===id),tradie:$('#jTr').value,category:$('#jCat').value,estimate:+$('#jEst').value||0,status:$('#jSt').value,desc:$('#jDesc').value.trim()||j.desc};if(n.status!==jst(j.status)&&['Completed','Closed'].includes(n.status)&&!n.completedAt)n.completedAt=now();return n};
+  $('#jSave').onclick=async()=>{const n=cur();closeD();await save('jobs',n);if(n.status!==jst(j.status))logIt('Job #'+(n.no||'')+' moved to '+n.status,{kind:'job',prop:n.prop});toast('Saved')};
+  $('#jWO').onclick=async e=>{const n=cur(),who=nm(n.tradie);if(!n.tradie)return toast('Choose a tradie first');if(n.estimate>lim&&!n.approvedAt&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Over '+money(lim)+'. Send anyway?';return}
+    e.target.disabled=true;try{await save('jobs',n);await api('/api/jobs/'+encodeURIComponent(id)+'/workorder',{method:'POST',body:{}});closeD();toast('Work order sent to '+who)}catch(err){toast(err.message);e.target.disabled=false}};
+  $('#jAsk').onclick=async e=>{const n=cur();if(!n.estimate)return toast('Enter the quote amount first');e.target.disabled=true;try{await save('jobs',n);await api('/api/jobs/'+encodeURIComponent(id)+'/approval',{method:'POST',body:{estimate:n.estimate}});closeD();toast('Approval request sent to '+nm(p?.owner))}catch(err){toast(err.message);e.target.disabled=false}};
+  $('#jDel').onclick=e=>{const b=e.target;if(b.dataset.sure){closeD();del('jobs',j.id);toast('Deleted',()=>save('jobs',j))}else{b.dataset.sure=1;b.textContent='Tap again to delete'}};
+}
+
+/* ---------- leasing ---------- */
+const pick=new Set();
+const pubLink=(p,kind)=>p.pubKey?location.origin+'/'+kind+'/'+p.pubKey:'';
+async function makeKey(p){try{const r=await api('/api/props/'+encodeURIComponent(p.id)+'/pubkey',{method:'POST',body:{}});const i=S.props.findIndex(x=>x.id===p.id);if(i>=0)S.props[i]=r;render();return r}catch(e){toast(e.message)}}
+const refChip=(r,l)=>!r?'':r.status==='done'?`<span class="chip ok">${l} back</span>`:`<span class="chip amb">${l} waiting</span>`;
+function vLease(v){
+  const L=S.props.filter(p=>p.status==='Vacant'||p.vacating||(S.apps||[]).some(a=>a.prop===p.id&&!['Approved','Declined'].includes(a.status)));
+  const fut=o=>o>now();
+  v.innerHTML=`<main><div class="sh"><h1 style="flex:1">Leasing</h1></div>
+  <p class="muted" style="max-width:82ch">Every vacancy gets an inspection booking link and an application link. People who book get a reminder the day before and the apply link the day after. Applications are scored out of 100 (affordability, employment, rental history, completeness), references are emailed out and chased automatically, and the owner approves from a shortlist on their phone.</p>
+  ${L.length?L.map(p=>{
+   const apps=(S.apps||[]).filter(a=>a.prop===p.id).map(a=>({a,sc:E.scoreApp(a,p)})).sort((x,y)=>y.sc.total-x.sc.total);
+   const bks=(S.bookings||[]).filter(b=>b.prop===p.id),opens=(p.opens||[]).slice().sort();
+   const appr=apps.find(x=>x.a.status==='Approved'),pending=apps.filter(x=>!['Approved','Declined'].includes(x.a.status));
+   const sel=apps.filter(x=>pick.has(x.a.id)).length;
+   return `<section class="sec rule"><div class="hd"><h3 style="font-size:19px">${esc(p.addr)}, ${esc(p.suburb)}</h3><span class="chip ${p.status==='Vacant'?'red':'amb'}">${p.status==='Vacant'?'Vacant'+(p.vacantSince?' '+diff(p.vacantSince,T)+' days':''):'Vacating '+esc(fmt(p.vacating))}</span><span class="muted small">${money(p.rent)}/wk${p.availableFrom?' · available '+esc(fmt(p.availableFrom)):''} · owner ${esc(nm(p.owner)||'not set')}</span></div>
+   <div class="grid2" style="margin-top:12px"><div><h3 style="font:600 14px Inter,sans-serif;margin-bottom:6px">Inspections</h3>
+    <div class="list">${opens.map(o=>{const n=bks.filter(b=>b.when===o).length;return `<div class="row"><div class="x ${fut(o)?'':'muted'}">${esc(fmt(o.slice(0,10)))} at ${esc(E.hm(o))}</div><span class="chip">${n} booked</span><button class="btn s g" data-rmopen="${esc(p.id)}|${esc(o)}" aria-label="Remove time">Remove</button></div>`}).join('')||'<div class="row small muted">No inspection times yet.</div>'}</div>
+    <div class="ai"><input type="datetime-local" id="op_${esc(p.id)}" aria-label="New inspection time"><button class="btn s" data-addopen="${esc(p.id)}">Add time</button></div></div>
+   <div><h3 style="font:600 14px Inter,sans-serif;margin-bottom:6px">Links to advertise</h3>${p.pubKey?['book','apply'].map(k=>`<div class="row"><div class="x small"><b>${k==='book'?'Book an inspection':'Apply online'}</b><br><span class="muted">${esc(pubLink(p,k))}</span></div><button class="btn s" data-copy="${esc(pubLink(p,k))}">Copy</button></div>`).join(''):`<p class="small muted">Create the links, then paste them into your listing on the portals.</p><button class="btn s p" data-mkkey="${esc(p.id)}">Create links</button>`}</div></div>
+   <h3 style="font:600 14px Inter,sans-serif;margin:16px 0 6px">Applications (${apps.length})</h3>
+   ${apps.length?`<div class="scroll"><table class="stack"><thead><tr><th></th><th>Applicants</th><th class="n">Score</th><th>Income</th><th>References</th><th>Move in</th><th>Status</th></tr></thead><tbody>${apps.map(({a,sc})=>`<tr data-app="${esc(a.id)}"><td data-l="Pick">${['New','Shortlisted'].includes(a.status)&&!appr?`<input type="checkbox" data-pick="${esc(a.id)}" ${pick.has(a.id)?'checked':''} aria-label="Pick for shortlist">`:''}</td><td data-l="Applicants"><b>${esc(a.applicants.map(x=>x.name).join(' and '))}</b><br><span class="muted small">${a.adults} adult${a.adults>1?'s':''}${a.kids?', '+a.kids+(a.kids>1?' children':' child'):''}${a.pets&&!/^none$/i.test(a.pets)?', '+esc(a.pets):''}</span></td>
+    <td class="n" data-l="Score"><span class="chip ${sc.total>=70?'ok':sc.total>=45?'amb':'red'}">${sc.total}</span>${sc.flag?'<br><span class="small" style="color:var(--red)">'+esc(sc.flag)+'</span>':''}</td><td class="nw" data-l="Income">${sc.inc?money(sc.inc)+'/wk · '+Math.round(sc.ratio*100)+'%':'<span class="muted">Not given</span>'}</td><td data-l="References">${refChip(a.refs?.prev,'Rental')}${refChip(a.refs?.emp,'Employer')}</td><td class="nw" data-l="Move in">${esc(fmtY(a.moveIn))}</td><td data-l="Status"><span class="chip ${a.status==='Approved'?'ok':a.status==='Declined'?'red':''}">${esc(a.status)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No applications yet. Share the apply link, and everyone who inspects gets it automatically.</div>'}
+   <div class="acts" style="justify-content:flex-start;margin-top:10px">${!appr&&apps.length?`<button class="btn ${sel?'p':''}" data-short="${esc(p.id)}" ${sel?'':'disabled'}>Send ${sel||''} to owner to choose</button>`:''}${p.shortlist?`<span class="small muted" style="align-self:center">Shortlist sent ${esc(rel(p.shortlist.sentAt.slice(0,10)).toLowerCase())}. <a href="/s/${esc(p.shortlist.key)}" target="_blank" rel="noopener">Owner's view</a></span>`:''}${appr&&pending.length?`<button class="btn" data-unsucc="${esc(p.id)}">Tell the other ${pending.length} they were unsuccessful</button>`:''}${appr?`<span class="chip ok" style="align-self:center">Approved: ${esc(appr.a.applicants[0].name)}</span>`:''}</div></section>`}).join(''):'<div class="empty">No vacancies. A property shows here when it is vacant, the tenant is vacating, or it has open applications.</div>'}</main>`;
+  v.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?pick.add(c.dataset.pick):pick.delete(c.dataset.pick);render()});
+  v.querySelectorAll('[data-addopen]').forEach(b=>b.onclick=()=>{const p=P(b.dataset.addopen),val=$('#op_'+CSS.escape(p.id)).value;if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(val))return toast('Pick a date and time');save('props',{...p,opens:[...new Set([...(p.opens||[]),val])].sort()});toast('Inspection added')});
+  v.querySelectorAll('[data-rmopen]').forEach(b=>b.onclick=()=>{const[id,o]=b.dataset.rmopen.split('|'),p=P(id);save('props',{...p,opens:(p.opens||[]).filter(x=>x!==o)})});
+  v.querySelectorAll('[data-mkkey]').forEach(b=>b.onclick=()=>makeKey(P(b.dataset.mkkey)));
+  v.querySelectorAll('[data-short]').forEach(b=>b.onclick=async()=>{const p=P(b.dataset.short),ids=(S.apps||[]).filter(a=>a.prop===p.id&&pick.has(a.id)).map(a=>a.id);b.disabled=true;try{await api('/api/props/'+encodeURIComponent(p.id)+'/shortlist',{method:'POST',body:{apps:ids}});ids.forEach(i=>pick.delete(i));toast('Shortlist sent to '+nm(p.owner))}catch(e){toast(e.message);b.disabled=false}});
+  v.querySelectorAll('[data-unsucc]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to send the messages';return}b.disabled=true;try{const r=await api('/api/props/'+encodeURIComponent(b.dataset.unsucc)+'/notify-unsuccessful',{method:'POST',body:{}});toast('Told '+r.notified+' applicant'+(r.notified===1?'':'s'))}catch(e){toast(e.message);b.disabled=false}});
+}
+function appDrawer(id){
+  const a=(S.apps||[]).find(x=>x.id===id);if(!a)return;const p=P(a.prop),sc=E.scoreApp(a,p);
+  const ref=(r,l)=>!r?'':`<dt>${l}</dt><dd>${esc(r.name||'')} ${esc(r.email||'')}<br>${r.status==='done'?Object.entries(r.answers||{}).map(([k,v])=>`<span class="chip">${esc(k)}: ${esc(v)}</span>`).join(''):'<span class="chip amb">Waiting</span>'}</dd>`;
+  drawer(a.applicants.map(x=>x.name).join(' and '),`
+  <p><span class="chip ${sc.total>=70?'ok':sc.total>=45?'amb':'red'}" style="font-size:15px">${sc.total} / 100</span> ${Object.entries(sc.parts).map(([k,v])=>`<span class="chip">${esc(k)} ${v}</span>`).join('')}</p>${sc.flag?`<p style="color:var(--red)">${esc(sc.flag)}</p>`:''}
+  <dl class="kv"><dt>Property</dt><dd>${esc(p?p.addr+', '+p.suburb:'')} · ${money(p?.rent)}/wk</dd><dt>Status</dt><dd>${esc(a.status)}</dd><dt>Applied</dt><dd>${esc(fmtY(a.submittedAt.slice(0,10)))}</dd>
+  ${a.applicants.map((x,i)=>`<dt>Applicant ${i+1}</dt><dd><b>${esc(x.name)}</b> ${esc(x.phone)} ${esc(x.email)}<br>${esc(x.employer||'No employer given')}${x.employedSince?' since '+esc(fmtY(x.employedSince)):''}${x.income?' · '+money(x.income)+'/wk':''}</dd>`).join('')}
+  <dt>Household</dt><dd>${a.adults} adults, ${a.kids} children, pets: ${esc(a.pets||'none')}</dd><dt>Now living</dt><dd>${esc(a.curAddr)}${a.curRent?' · '+money(a.curRent)+'/wk':''}${a.reason?'<br><span class="muted">'+esc(a.reason)+'</span>':''}</dd><dt>Move in</dt><dd>${esc(fmtY(a.moveIn))}, ${esc(a.term)}</dd>
+  ${ref(a.refs?.prev,'Rental reference')}${ref(a.refs?.emp,'Employer reference')}</dl>
+  ${(a.docs||[]).length?`<h3 style="margin-bottom:8px">Documents</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${a.docs.map(fileLink).join('')}</div><p class="note">Documents are deleted automatically 90 days after the application is decided.</p>`:a.docsPurged?'<p class="note">Documents deleted on '+esc(fmtY(a.docsPurged))+' (privacy).</p>':''}`,
+  `${Object.values(a.refs||{}).some(r=>r.status==='sent')?'<button class="btn" id="aRef">Resend reference requests</button>':''}<span class="sp"></span>${!['Approved','Declined'].includes(a.status)?'<button class="btn danger" id="aDec">Decline</button><button class="btn p" id="aOk">Approve</button>':''}`);
+  $('#aRef')&&($('#aRef').onclick=async e=>{e.target.disabled=true;try{const r=await api('/api/apps/'+encodeURIComponent(id)+'/refs',{method:'POST',body:{}});toast('Resent '+r.resent)}catch(err){toast(err.message);e.target.disabled=false}});
+  const decide=async st=>{closeD();await save('apps',{...a,status:st,[st==='Approved'?'approvedAt':'decidedAt']:now()});const d=S.deals.find(x=>x.id===a.deal);if(d)await moveDeal(d,st);logIt((st==='Approved'?'Approved ':'Declined ')+a.applicants[0].name+' for '+(p?.addr||''),{kind:'deal',prop:a.prop,contact:a.contact})};
+  $('#aOk')&&($('#aOk').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Approve without the owner?';return}decide('Approved')});
+  $('#aDec')&&($('#aDec').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to decline';return}decide('Declined')});
+}
+
+/* ---------- rent updates from Eagle or the bank ---------- */
+const RMAP={eagle:{addr:['address','property address','property','street address'],paidTo:['paid to','rent paid to','paid to date','paidto','rent paid to date'],tenant:['tenant','tenant name','tenants']},
+ bank:{date:['date','transaction date','posted date','value date'],amount:['amount','credit','credit amount','deposit','deposits'],desc:['description','narrative','details','transaction details','reference','memo','transaction description']}};
+let rent={src:'eagle',head:[],rows:[],map:{},pick:{},off:new Set()};
+const normA=s=>String(s||'').toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|crescent|cres|drive|dr|place|pl|court|ct|way|parade|pde|close|cl|lane|ln)\b/g,'').replace(/[^a-z0-9]/g,'');
+function rentAuto(){rent.map={};const H=rent.head.map(h=>h.toLowerCase().trim());for(const[k,syn]of Object.entries(RMAP[rent.src])){const i=H.findIndex(h=>syn.includes(h));if(i>=0)rent.map[k]=i}if(rent.src==='bank'&&rent.map.date===undefined&&rent.head.length===3&&toISO(rent.head[0])){rent.rows.unshift(rent.head);rent.head=['Date','Amount','Description'];rent.map={date:0,amount:1,desc:2}}}
+function rentMatch(){
+  const g=(r,k)=>rent.map[k]!==undefined?String(r[rent.map[k]]||'').trim():'';
+  const leased=S.props.filter(p=>p.status==='Leased'&&p.rent);
+  const out=[],acc={};
+  rent.rows.forEach((r,i)=>{
+    let p=null,how='',newTo='',info='';
+    if(rent.src==='eagle'){
+      const a=normA(g(r,'addr'));p=a?S.props.find(x=>normA(x.addr)===a||normA(x.addr+' '+x.suburb)===a||(a.startsWith(normA(x.addr))&&a.endsWith(normA(x.suburb)))):null;how=p?'Address':'';newTo=toISO(g(r,'paidTo'));info=g(r,'addr')+(g(r,'tenant')?' · '+g(r,'tenant'):'');
+    }else{
+      const amt=+g(r,'amount').replace(/[^\d.-]/g,'')||0,d=g(r,'desc'),D=d.toUpperCase();info=toISO(g(r,'date'))+' · '+money(amt)+' · '+d;
+      if(amt<=0)return;
+      p=leased.find(x=>x.bankRef&&D.includes(String(x.bankRef).toUpperCase()));how=p?'Reference':'';
+      if(!p){const hits=leased.filter(x=>{const sn=(nm(x.tenant)||'').trim().split(/\s+/).pop()||'';return sn.length>=3&&new RegExp('\\b'+sn.replace(/\W/g,'')+'\\b','i').test(d)});if(hits.length===1){p=hits[0];how='Tenant name'}}
+      if(!p){const hits=leased.filter(x=>[1,2,4].some(k=>Math.abs(amt-x.rent*k)<0.5));if(hits.length===1){p=hits[0];how='Amount only, check'}}
+      if(rent.pick[i])p=P(rent.pick[i]),how='Chosen';
+      if(p){const base=acc[p.id]||p.paidTo||toISO(g(r,'date'))||T;newTo=add(base,Math.floor(amt/(p.rent/7)+1e-9));acc[p.id]=newTo}
+    }
+    if(rent.src==='eagle'&&rent.pick[i])p=P(rent.pick[i]),how='Chosen';
+    out.push({i,p,how,newTo,info});
+  });
+  return out;
+}
+function rentUI(){
+  const F=RMAP[rent.src],M=rent.rows.length?rentMatch():[];
+  const use=M.filter(m=>m.p&&m.newTo&&!rent.off.has(m.i)&&!(m.how==='Amount only, check'&&!rent.pick[m.i]&&!rent.on?.has(m.i)));
+  return `<div class="tabs">${[['eagle','Eagle "paid to" report'],['bank','Bank statement']].map(([k,l])=>`<button data-rsrc="${k}" class="${rent.src===k?'on':''}">${l}</button>`).join('')}</div>
+  <p class="muted" style="max-width:74ch">${rent.src==='eagle'?'Export the tenant ledger or rent roll from Eagle with each property\'s address and "paid to" date. Matching properties get the new date, which keeps the arrears automation exact.':'Download your trust account transactions as CSV from your bank. Each credit is matched to a tenancy by the payment reference (set it on the property as "Bank reference"), the tenant\'s surname, or as a last resort the exact rent amount, and moves the paid to date forward by the days it pays for.'}</p>
+  <input type="file" id="rFile" accept=".csv,.txt,.tsv" aria-label="CSV file"><br><br><textarea id="rTxt" rows="5" placeholder="Or paste CSV here, with a header row"></textarea><div style="margin:10px 0"><button class="btn" id="rRead">Read data</button></div>
+  ${rent.rows.length?`<div class="grid2" style="margin:10px 0 18px">${Object.keys(F).map(k=>`<label class="f">${k}<select data-rmap="${k}"><option value="">Not used</option>${rent.head.map((h,i)=>`<option value="${i}" ${rent.map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+  <h2>Check the matches</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th></th><th>From the file</th><th>Property</th><th>Matched by</th><th>Paid to now</th><th>New paid to</th></tr></thead><tbody>${M.map(m=>{const on=use.includes(m);return `<tr><td data-l="Use">${m.p&&m.newTo?`<input type="checkbox" data-ron="${m.i}" ${on?'checked':''} aria-label="Use this row">`:''}</td><td data-l="From file" class="small">${esc(m.info)}</td><td data-l="Property"><select data-rpick="${m.i}" style="min-width:11em">${opts([['','No match'],...S.props.map(p=>[p.id,p.addr])],m.p?.id||'')}</select></td><td data-l="Matched by">${m.how?`<span class="chip ${/check/.test(m.how)?'amb':'ok'}">${esc(m.how)}</span>`:''}</td><td class="nw" data-l="Now">${esc(fmtY(m.p?.paidTo))}</td><td class="nw" data-l="New"><b>${esc(fmtY(m.newTo))}</b>${m.p&&m.newTo&&m.p.paidTo&&m.newTo<m.p.paidTo?' <span class="chip amb">Earlier</span>':''}</td></tr>`}).join('')}</tbody></table></div>
+  <div style="margin-top:14px"><button class="btn p" id="rGo" ${use.length?'':'disabled'}>Update ${use.length} propert${use.length===1?'y':'ies'}</button></div>`:''}`;
+}
+function rentWire(){
+  const load=t=>{const r=csv(t);if(r.length<1)return toast('Nothing to read');rent={...rent,head:r[0],rows:r.slice(1),pick:{},off:new Set(),on:new Set()};rentAuto();render()};
+  document.querySelectorAll('[data-rsrc]').forEach(b=>b.onclick=()=>{rent.src=b.dataset.rsrc;if(rent.head.length)rentAuto();render()});
+  $('#rFile').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text())};
+  $('#rRead').onclick=()=>load($('#rTxt').value);
+  document.querySelectorAll('[data-rmap]').forEach(s=>s.onchange=()=>{if(s.value==='')delete rent.map[s.dataset.rmap];else rent.map[s.dataset.rmap]=+s.value;render()});
+  document.querySelectorAll('[data-rpick]').forEach(s=>s.onchange=()=>{rent.pick[s.dataset.rpick]=s.value;render()});
+  document.querySelectorAll('[data-ron]').forEach(c=>c.onchange=()=>{const i=+c.dataset.ron;rent.on=rent.on||new Set();if(c.checked){rent.off.delete(i);rent.on.add(i)}else{rent.off.add(i);rent.on.delete(i)}render()});
+  $('#rGo')&&($('#rGo').onclick=async e=>{e.target.disabled=true;const M=rentMatch(),last={};
+    for(const m of M)if(m.p&&m.newTo&&!rent.off.has(m.i)&&!(m.how==='Amount only, check'&&!rent.pick[m.i]&&!rent.on?.has(m.i)))last[m.p.id]=m.newTo;
+    for(const[id,to]of Object.entries(last)){const p=P(id);await save('props',{...p,paidTo:to})}
+    const n=Object.keys(last).length;logIt('Rent paid to dates updated for '+n+' propert'+(n===1?'y':'ies')+' from '+(rent.src==='eagle'?'Eagle':'the bank statement'),{kind:'import'});
+    rent={src:rent.src,head:[],rows:[],map:{},pick:{},off:new Set()};toast('Updated '+n+' propert'+(n===1?'y':'ies'))});
+}
+
+/* ---------- maintenance settings (shown on Automations) ---------- */
+function maintSettings(){
+  const tr=S.cfg.trades||{};
+  return `<section class="sec"><h2>Maintenance</h2><div class="grid2" style="margin-top:10px;max-width:760px">
+  <label class="f">Office mobile (urgent repair alerts)<input id="mMob" type="tel" value="${esc(S.cfg.officeMobile||'')}" placeholder="04xx xxx xxx"></label><label class="f">Office email<input id="mEm" type="email" value="${esc(S.cfg.officeEmail||'')}"></label>
+  <label class="f">Owner approval needed above ($)<input id="mLim" type="number" min="0" value="${esc(S.cfg.approvalLimit??500)}"></label><label class="ck"><input type="checkbox" id="mAuto" ${S.cfg.autoDispatchUrgent!==false?'checked':''}>Send urgent repairs straight to the preferred tradie</label></div>
+  <h3 style="margin:16px 0 8px">Preferred tradie for each kind of job</h3><div class="grid2" style="max-width:760px">${E.CATS.map(c=>`<label class="f">${esc(c)}<select data-trade="${esc(c)}">${opts(cOpts(['Tradie']),tr[c]||'')}</select></label>`).join('')}</div>
+  <p class="note">The approval limit can be changed per property (from the owner's management agreement). Under NSW law tenants can arrange urgent repairs themselves up to $1,000 if they can't reach you, so fast urgent dispatch protects owners too.</p></section>`;
+}
+
 /* ---------- drawer forms ---------- */
 const opts=(a,v)=>a.map(o=>Array.isArray(o)?`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`:`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
 const cOpts=(types)=>[['','None'],...S.contacts.filter(c=>!types||types.includes(c.type)).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name])];
 const pOpts=()=>[['','None'],...S.props.map(p=>[p.id,p.addr+', '+p.suburb])];
 const FORMS={
  contacts:{n:'contact',f:()=>[['name','Name'],['type','Type','sel',TYPES],['phone','Mobile','tel'],['email','Email','email'],['suburb','Suburb'],['tags','Tags (comma separated)'],['birthday','Birthday','date'],['lastTouch','Last contact','date'],['smsOptOut','Opted out of SMS','chk'],['emailOptOut','Unsubscribed from email','chk'],['notes','Notes','area']]},
- props:{n:'property',f:()=>[['addr','Street address'],['suburb','Suburb'],['owner','Owner','sel',cOpts()],['tenant','Tenant','sel',cOpts()],['rent','Rent per week','number'],['status','Status','sel',['Leased','Vacant','Onboarding','Former']],['beds','Bedrooms','number'],['fee','Management fee %','number'],['leaseStart','Lease start','date'],['leaseEnd','Lease end','date'],['paidTo','Rent paid to','date'],['nextInsp','Next inspection','date'],['lastIncrease','Last rent increase','date'],['smokeDue','Smoke alarm check due','date'],['insDue','Landlord insurance due','date'],['vacating','Tenant vacating on','date'],['vacantSince','Vacant since','date'],['bondLodged','Bond lodged','chk'],['notes','Notes','area']]},
+ props:{n:'property',f:()=>[['addr','Street address'],['suburb','Suburb'],['owner','Owner','sel',cOpts()],['tenant','Tenant','sel',cOpts()],['rent','Rent per week','number'],['status','Status','sel',['Leased','Vacant','Onboarding','Former']],['beds','Bedrooms','number'],['fee','Management fee %','number'],['leaseStart','Lease start','date'],['leaseEnd','Lease end','date'],['paidTo','Rent paid to','date'],['nextInsp','Next inspection','date'],['lastIncrease','Last rent increase','date'],['smokeDue','Smoke alarm check due','date'],['insDue','Landlord insurance due','date'],['vacating','Tenant vacating on','date'],['vacantSince','Vacant since','date'],['availableFrom','Available from (for applicants)','date'],['approvalLimit','Repairs approved up to $ (blank: default)','number'],['bankRef','Bank reference for rent payments'],['bondLodged','Bond lodged','chk'],['notes','Notes','area']]},
  deals:{n:'deal',f:d=>[['pipe','Pipeline','sel',Object.entries(PIPES).map(([k,p])=>[k,p.n])],['stage','Stage','sel',PIPES[d.pipe||pipe].st],['contact','Contact','sel',cOpts()],['title','Title'],['value','Value ('+PIPES[d.pipe||pipe].val+')','number'],['prop','Property','sel',pOpts()],['stageAt','In stage since','date'],['notes','Notes','area']]},
  tasks:{n:'task',f:()=>[['title','Task'],['due','Due','date'],['contact','Contact','sel',cOpts()],['prop','Property','sel',pOpts()],['done','Done','chk']]},
- jobs:{n:'maintenance job',f:()=>[['desc','Job'],['prop','Property','sel',pOpts()],['tradie','Tradie','sel',cOpts(['Tradie'])],['opened','Opened','date'],['status','Status','sel',['Open','Done']]]}
+ jobs:{n:'maintenance job',f:()=>[['desc','Job'],['prop','Property','sel',pOpts()],['category','Category','sel',E.CATS],['tradie','Tradie','sel',cOpts(['Tradie'])],['estimate','Quote $','number'],['opened','Opened','date'],['urgent','Urgent repair','chk']]}
 };
 function drawer(title,body,foot){$('#dT').textContent=title;$('#dB').innerHTML=body;$('#dF').innerHTML=foot;$('#drw').classList.add('on');$('#drw').setAttribute('aria-hidden','false');$('#scrim').classList.add('on');$('#dB').scrollTop=0}
 function closeD(){$('#drw').classList.remove('on');$('#drw').setAttribute('aria-hidden','true');$('#scrim').classList.remove('on')}
@@ -466,6 +627,7 @@ function field([k,l,t,o],v){
   return `<label class="f">${l}<input id="f_${k}" type="${t||'text'}" value="${esc(k==='tags'?(v||[]).join(', '):v)}"></label>`;
 }
 function openForm(col,id,preset={}){
+  if(col==='jobs'&&id)return jobDrawer(id);
   const F=FORMS[col],o=id?{...S[col].find(x=>x.id===id)}:{id:uid(),...preset},isNew=!id;
   const fs=F.f(o);let extra='';
   if(!isNew&&col==='contacts'){
@@ -480,11 +642,13 @@ function openForm(col,id,preset={}){
   if(!isNew&&col==='props'){
     const js=S.jobs.filter(j=>j.prop===id),up=queue().filter(i=>i.prop===id);
     extra=`<div class="acts" style="justify-content:flex-start;margin-bottom:14px"><button class="btn s" data-new="jobs" data-p="${esc(id)}">Log maintenance</button><button class="btn s" data-new="tasks" data-p="${esc(id)}">New task</button></div>
-    <h3>Maintenance</h3><div class="list" style="margin:6px 0 16px">${js.map(j=>`<div class="row" data-open="jobs:${esc(j.id)}" style="cursor:pointer"><div class="x">${esc(j.desc)}<div class="small muted">${esc(nm(j.tradie))} · opened ${esc(rel(j.opened))}</div></div><span class="chip ${j.status==='Open'?'amb':'ok'}">${esc(j.status)}</span></div>`).join('')||'<div class="row muted small">No jobs logged.</div>'}</div>
+    <h3>Public links</h3>${o.pubKey?`<div class="list" style="margin:6px 0 16px">${[['r','Tenant repair requests'],['book','Book an inspection'],['apply','Apply online']].map(([k,l])=>`<div class="row"><div class="x small"><b>${l}</b><br><span class="muted">${esc(pubLink(o,k))}</span></div><button class="btn s" data-copy="${esc(pubLink(o,k))}">Copy</button></div>`).join('')}</div>`:`<p class="small muted" style="margin:6px 0">Links the tenant, applicants and portals use. Anyone with a link can use it, so share them only where they belong.</p><button class="btn s" data-mkkey2="${esc(id)}" style="margin-bottom:16px">Create links</button>`}
+    <h3>Maintenance</h3><div class="list" style="margin:6px 0 16px">${js.map(j=>`<div class="row" data-job="${esc(j.id)}" style="cursor:pointer"><div class="x">${j.no?'#'+esc(j.no)+' ':''}${esc(j.desc)}<div class="small muted">${esc(nm(j.tradie))} · opened ${esc(rel(String(j.opened).slice(0,10)))}</div></div><span class="chip ${['Completed','Closed'].includes(jst(j.status))?'ok':'amb'}">${esc(jst(j.status))}</span></div>`).join('')||'<div class="row muted small">No jobs logged.</div>'}</div>
     ${up.length?`<h3>Automations queued</h3><div class="list" style="margin:6px 0 16px">${up.map(i=>`<div class="row"><div class="x">${chip(i.s.ch)}${esc(i.s.ch==='Task'?i.body:i.sub||i.r.name)}</div><span class="small muted nw">${esc(rel(i.due))}</span></div>`).join('')}</div>`:''}<h3 style="margin-bottom:8px">Details</h3>`;
   }
   drawer((isNew?'New ':'')+(isNew?F.n:(o.name||o.addr||o.title||o.desc||F.n)),extra+`<form id="fF" class="grid2">${fs.map(x=>field(x,o[x[0]])).join('')}</form>`,
    `${isNew?'':`<button class="btn danger" id="fDel">Delete</button>`}<span class="sp"></span><button class="btn" id="fCancel">Cancel</button><button class="btn p" id="fSave">Save</button>`);
+  $('[data-mkkey2]')&&($('[data-mkkey2]').onclick=async()=>{const r=await makeKey(o);if(r)openForm('props',id)});
   if(col==='deals')$('#f_pipe').onchange=e=>{$('#f_stage').innerHTML=opts(PIPES[e.target.value].st)};
   $('#fCancel').onclick=closeD;
   $('#fSave').onclick=async()=>{
@@ -492,7 +656,7 @@ function openForm(col,id,preset={}){
     if(col==='contacts'&&!n.name)return toast('Add a name');
     if(col==='props'&&!n.addr)return toast('Add an address');
     if(col==='deals'){n.stageAt=n.stageAt||T;n.created=n.created||T;if(!isNew&&o.stage!==n.stage){closeD();const base={...n,stage:o.stage};await save('deals',base);return moveDeal(base,n.stage)}}
-    if(col==='jobs'&&isNew){n.opened=n.opened||T;n.status=n.status||'Open'}
+    if(col==='jobs'&&isNew){n.opened=n.opened||T;n.status='New';n.no=nextJobNo();if(!n.tradie&&S.cfg.trades?.[n.category])n.tradie=S.cfg.trades[n.category]}
     if(col==='contacts'&&isNew)n.lastTouch=n.lastTouch||T;
     closeD();await save(col,n);
     if(isNew)logIt('Added '+F.n+': '+(n.name||n.addr||n.title||n.desc),{kind:col,contact:col==='contacts'?n.id:n.contact,prop:col==='props'?n.id:n.prop});
@@ -503,11 +667,14 @@ function openForm(col,id,preset={}){
 
 /* ---------- global clicks ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-open],[data-new],[data-q],[data-qdone],[data-skip],[data-pipe],[data-done]');if(!t)return;
+  const t=e.target.closest('[data-open],[data-new],[data-q],[data-qdone],[data-skip],[data-pipe],[data-done],[data-job],[data-app],[data-copy]');if(!t)return;
+  if(t.dataset.copy){copy(t.dataset.copy);return}
+  if(t.dataset.job){jobDrawer(t.dataset.job);return}
+  if(t.dataset.app){if(!e.target.closest('input'))appDrawer(t.dataset.app);return}
   if(t.dataset.done){const k=S.tasks.find(x=>x.id===t.dataset.done);if(k){save('tasks',{...k,done:true});logIt('Done: '+k.title,{contact:k.contact,prop:k.prop});toast('Task done',()=>save('tasks',k))}return}
   if(e.target.closest('select'))return;
   if(t.dataset.open){const[c,id]=t.dataset.open.split(':');openForm(c,id)}
-  else if(t.dataset.new){const pre={};if(t.dataset.c)pre.contact=t.dataset.c;if(t.dataset.p)pre.prop=t.dataset.p;if(t.dataset.new==='deals'){pre.pipe=pipe;pre.stage=PIPES[pipe].st[0];pre.stageAt=T}if(t.dataset.new==='tasks')pre.due=T;if(t.dataset.new==='jobs'){pre.opened=T;pre.status='Open'}if(t.dataset.new==='props')pre.status='Leased';openForm(t.dataset.new,null,pre)}
+  else if(t.dataset.new){const pre={};if(t.dataset.c)pre.contact=t.dataset.c;if(t.dataset.p)pre.prop=t.dataset.p;if(t.dataset.new==='deals'){pre.pipe=pipe;pre.stage=PIPES[pipe].st[0];pre.stageAt=T}if(t.dataset.new==='tasks')pre.due=T;if(t.dataset.new==='jobs'){pre.opened=T;pre.status='New';pre.category='Other'}if(t.dataset.new==='props')pre.status='Leased';openForm(t.dataset.new,null,pre)}
   else if(t.dataset.q){const i=queue().find(x=>x.key===t.dataset.q);i&&compose(i)}
   else if(t.dataset.qdone){const i=queue().find(x=>x.key===t.dataset.qdone);i&&markSent(i,i.body)}
   else if(t.dataset.skip)skip(t.dataset.skip);

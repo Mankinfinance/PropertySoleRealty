@@ -33,7 +33,7 @@
       { id: 'p2', addr: '7/22 Moore St', suburb: 'Liverpool', beds: 2, baths: 1, cars: 1, owner: 'c1', tenant: 'c7', rent: 480, status: 'Leased', leaseStart: d(-215), leaseEnd: d(150), paidTo: d(5), nextInsp: d(40), lastIncrease: d(-302), smokeDue: d(140), insDue: d(200), bondLodged: true, vacating: '', vacantSince: '', fee: 7 },
       { id: 'p3', addr: '3 Wattle Cres', suburb: 'Campbelltown', beds: 3, baths: 1, cars: 1, owner: 'c2', tenant: 'c8', rent: 560, status: 'Leased', leaseStart: d(-277), leaseEnd: d(88), paidTo: d(3), nextInsp: d(70), lastIncrease: d(-277), smokeDue: d(95), insDue: d(60), bondLodged: true, vacating: '', vacantSince: '', fee: 6.5 },
       { id: 'p4', addr: '41 Kavanagh Ave', suburb: 'Gregory Hills', beds: 4, baths: 2, cars: 2, owner: 'c3', tenant: 'c9', rent: 750, status: 'Leased', leaseStart: d(-400), leaseEnd: d(45), paidTo: d(-4), nextInsp: d(90), lastIncrease: d(-200), smokeDue: d(180), insDue: d(110), bondLodged: true, vacating: d(18), vacantSince: '', fee: 6 },
-      { id: 'p5', addr: '9 Lantana Ave', suburb: 'Ingleburn', beds: 3, baths: 2, cars: 1, owner: 'c4', tenant: '', rent: 590, status: 'Vacant', leaseStart: '', leaseEnd: '', paidTo: '', nextInsp: '', lastIncrease: d(-500), smokeDue: d(30), insDue: d(75), bondLodged: false, vacating: '', vacantSince: d(-15), fee: 7 },
+      { id: 'p5', addr: '9 Lantana Ave', suburb: 'Ingleburn', beds: 3, baths: 2, cars: 1, owner: 'c4', tenant: '', rent: 590, status: 'Vacant', leaseStart: '', leaseEnd: '', paidTo: '', nextInsp: '', lastIncrease: d(-500), smokeDue: d(30), insDue: d(75), bondLodged: false, vacating: '', vacantSince: d(-15), fee: 7, availableFrom: d(3), opens: [d(2) + 'T10:00', d(5) + 'T11:30'] },
       { id: 'p6', addr: '18 Faulkner Way', suburb: 'Edmondson Park', beds: 4, baths: 2, cars: 2, owner: 'c5', tenant: 'c10', rent: 780, status: 'Leased', leaseStart: d(-4), leaseEnd: d(361), paidTo: d(10), nextInsp: d(85), lastIncrease: d(-4), smokeDue: d(300), insDue: d(150), bondLodged: false, vacating: '', vacantSince: '', fee: 6.5 },
       { id: 'p7', addr: '2/5 Rose St', suburb: 'Casula', beds: 2, baths: 1, cars: 1, owner: 'c5', tenant: 'c11', rent: 470, status: 'Leased', leaseStart: d(-165), leaseEnd: d(200), paidTo: d(1), nextInsp: d(13), lastIncrease: d(-165), smokeDue: d(12), insDue: d(90), bondLodged: true, vacating: '', vacantSince: '', fee: 7 },
       { id: 'p8', addr: '27 Cattai Rd', suburb: 'Leppington', beds: 4, baths: 2, cars: 2, owner: 'c23', tenant: '', rent: 740, status: 'Onboarding', leaseStart: '', leaseEnd: '', paidTo: '', nextInsp: '', lastIncrease: '', smokeDue: d(5), insDue: '', bondLodged: false, vacating: '', vacantSince: '', fee: 6.5 }
@@ -52,8 +52,15 @@
       { id: 'd11', pipe: 'lease', stage: 'Enquiry', contact: 'c20', title: '41 Kavanagh Ave, Gregory Hills', value: 750, stageAt: d(0), created: d(0), prop: 'p4' }
     ];
     const jobs = [
-      { id: 'j1', prop: 'p1', desc: 'Hot water system leaking in laundry', tradie: 'c21', opened: d(-3), status: 'Open' },
-      { id: 'j2', prop: 'p3', desc: 'Garage door motor not responding', tradie: 'c22', opened: d(-9), status: 'Open' }
+      { id: 'j1', no: 1001, prop: 'p1', desc: 'Hot water system leaking in laundry', category: 'Hot water', tradie: 'c21', opened: d(-3), status: 'Work order sent', workOrderAt: d(-3) + 'T09:10', key: 'sampleWorkOrder01' },
+      { id: 'j2', no: 1002, prop: 'p3', desc: 'Garage door motor not responding', category: 'Doors and windows', tradie: 'c22', opened: d(-9), status: 'Awaiting owner approval', estimate: 780, quoteNotes: 'Motor has burnt out. Replace with a new unit and remotes.', approvalSentAt: d(-2) + 'T14:00', approveKey: 'sampleApprove002', key: 'sampleWorkOrder02' },
+      { id: 'j3', no: 1003, prop: 'p7', desc: 'Smoke alarm chirping in hallway', category: 'Smoke alarm', tradie: 'c22', opened: d(-4), status: 'Booked', workOrderAt: d(-4) + 'T10:00', bookedFor: d(1) + 'T10:00', key: 'sampleWorkOrder03' }
+    ];
+    const apps = [
+      { id: 'a1', prop: 'p5', contact: 'c19', deal: 'd10', status: 'New', submittedAt: d(-2) + 'T15:20', applicants: [{ name: 'Josh Carter', phone: '0442 555 402', email: 'josh.carter@example.com', employer: 'Campbelltown Hospital', employedSince: d(-900), income: 1950 }, { name: 'Ella Carter', phone: '0442 555 403', email: 'ella.carter@example.com', employer: 'Macarthur Square retail', employedSince: d(-400), income: 900 }], curAddr: '12 Hoxton Park Rd, Liverpool', curRent: 520, reason: 'Need a third bedroom', prevAgent: { name: 'Liverpool Rentals', email: 'pm@liverpoolrentals.example.com' }, moveIn: d(10), term: '12 months', adults: 2, kids: 1, pets: 'None', docs: [], refs: { prev: { status: 'sent', key: 'sampleRefPrev001', name: 'Liverpool Rentals', email: 'pm@liverpoolrentals.example.com' } } }
+    ];
+    const bookings = [
+      { id: 'b1', prop: 'p5', contact: 'c18', when: d(2) + 'T10:00', at: d(-1) + 'T11:45' }
     ];
     const tasks = [
       { id: 't1', title: 'Call Priya about arrears on Banksia St', due: d(0), done: false, contact: 'c1', prop: 'p1' },
@@ -66,7 +73,7 @@
       { id: 'l3', at: d(-2) + 'T09:15', text: 'New landlord enquiry from Sam Kovac (website)', kind: 'lead', contact: 'c12' },
       { id: 'l4', at: d(-3) + 'T14:30', text: 'Maintenance job raised: hot water leak at 14 Banksia St', kind: 'job', prop: 'p1' }
     ];
-    return { contacts, props, deals, jobs, tasks, log };
+    return { contacts, props, deals, jobs, apps, bookings, tasks, log };
   }
   root.SOLE_SAMPLE = make;
   if (typeof module !== 'undefined') module.exports = make;

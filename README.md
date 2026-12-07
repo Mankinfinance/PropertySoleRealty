@@ -72,12 +72,42 @@ In the Claude-hosted CRM, open **Import** and press **Copy data for the server**
 
 On **Automations**, each rule has **Review** (you press Send) or **Autopilot** (sends by itself). A sensible start:
 
-- Autopilot: Routine inspections, Smoke alarm checks, Maintenance follow up, Rental applicant follow up, Birthday messages, Landlord lead nurture.
+- Autopilot: Routine inspections, Smoke alarm checks, Work order follow up, Owner approval chase, Open home reminders, Rental applicant follow up, Birthday messages, Landlord lead nurture.
 - Review for a few weeks first: Rent arrears ladder, Lease renewal run, Annual rent review, Tenant vacating.
+
+## Maintenance that runs itself
+
+1. On each property, open **Public links** and press **Create links**. Give the tenant the **repair link** (in the welcome email, on the fridge magnet, in your email signature).
+2. The tenant picks the problem, adds photos and sends it. If it is on the NSW urgent repairs list, the office mobile gets a text straight away and, if you set a preferred tradie for that kind of job (**Automations > Maintenance**), the work order goes out by itself.
+3. The tradie gets a text with their own work order link. From it they book a time (the tenant is told), send a quote, or mark the job done with photos and the invoice.
+4. Quotes over the approval limit ($500 by default, or per property) go to the owner, who approves, declines or asks for a call on their phone. Approval sends the work order automatically.
+5. The **Maintenance** page shows every job by stage. The automations chase tradies who haven't booked, owners who haven't answered, and jobs that were booked but not closed.
+
+## Leasing
+
+1. On the **Leasing** page, press **Create links** for a vacancy and add inspection times. Put the booking and apply links in your portal listings.
+2. People who book are added as contacts and leads, get a reminder the day before, and get the apply link the day after.
+3. Applications are scored out of 100 (affordability 40, employment 20, rental history 25, completeness 15). The current agent and the employer are emailed a one-minute reference form, and references not back in 2 days become a call task.
+4. Tick the best applicants and press **Send to owner to choose**. The owner sees a summary of each (no ID documents) and approves one. The applicant is told straight away, and one button tells everyone else.
+
+**Privacy.** Application documents (ID, payslips) are stored on the server disk, shown only to signed-in staff, and deleted automatically 90 days after the application is decided. Your privacy policy should say this. Anyone with a public link (repair, apply, book) can use it, so share each one only where it belongs; to cancel a link, press Create links again for a new one.
+
+## Rent from Eagle or the bank
+
+**Import > Rent paid to** keeps the arrears automation accurate.
+
+- **Eagle:** export a report with the property address and the "paid to" date, then paste or drop it. Matches are by address.
+- **Bank:** download the trust account transactions as CSV. Each credit is matched by the tenant's payment reference (put it on the property as **Bank reference**), then the tenant's surname, then (ticked off by default, for you to check) the exact rent amount. The paid to date moves forward by the days the payment covers.
+
+You always see the matches before anything changes.
+
+## NSW rules built in
+
+7 days' notice for routine inspections and no more than 4 in 12 months, one rent increase in 12 months with 60 days' written notice, bonds lodged with Rental Bonds Online within 10 working days, 14 days for a non-payment termination notice, and the Fair Trading urgent repairs list (tenants may arrange urgent repairs themselves up to $1,000 if they can't reach you). These were current when this was written; check NSW Fair Trading for changes from time to time, and update the templates on **Automations** if the rules move.
 
 ## Backups
 
-Everything lives in one file, `sole.db`, in `DATA_DIR` (`/var/data` on Render). Render keeps daily disk snapshots; for your own copy, download the file from the Render shell now and then.
+Everything lives in `sole.db` plus the `uploads` folder (photos and documents), in `DATA_DIR` (`/var/data` on Render). Render keeps daily disk snapshots; for your own copy, download the file from the Render shell now and then.
 
 ## How it fits together
 
@@ -86,6 +116,8 @@ public/engine.js     the automation rules, shared by the browser and the server
 public/index.html    the CRM screen
 src/server.js        sign in, data API, live updates, SMS reply webhook, unsubscribe page
 src/sender.js        sends a message, runs the autopilot on a timer
+src/ops.js           repair requests, work orders, owner approvals, open homes, applications, references
+src/files.js         photo and document uploads
 src/providers.js     ClickSend, Twilio, SMTP and Resend
 src/ai.js            Claude rewrite and quick capture
 src/db.js            SQLite storage

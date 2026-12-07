@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const COLS = ['contacts', 'props', 'deals', 'tasks', 'jobs', 'log', 'msgs'];
+export const COLS = ['contacts', 'props', 'deals', 'tasks', 'jobs', 'log', 'msgs', 'apps', 'bookings'];
 const LOG_KEEP = 3000;
 
 const dir = process.env.DATA_DIR || path.resolve('data');
@@ -24,7 +24,7 @@ export const onChange = fn => { listeners.add(fn); return () => listeners.delete
 const emit = ev => { for (const fn of listeners) { try { fn(ev); } catch { /* a closed stream */ } } };
 
 // The in-memory copy the automation engine reads. Kept in step with every write.
-export const S = { contacts: [], props: [], deals: [], tasks: [], jobs: [], log: [], msgs: {}, cfg: {} };
+export const S = { contacts: [], props: [], deals: [], tasks: [], jobs: [], log: [], msgs: {}, cfg: {}, apps: [], bookings: [] };
 for (const r of qAll.all()) {
   const o = JSON.parse(r.data);
   if (r.col === 'msgs') S.msgs[r.id] = o;

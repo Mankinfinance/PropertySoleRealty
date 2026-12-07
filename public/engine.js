@@ -73,12 +73,22 @@ const RULES=[
  {at:14,ch:'Email',to:'owner',sub:'Two week update: {addr}',tpl:'Hi {first},\n\n{addr} has now been available for {days} days at {rent} per week. Here is what we are hearing from enquiries and inspections, and our recommendation to get it leased quickly.\n\n(Add feedback here)\n\nKind regards,\n'+sig},
  {at:28,ch:'Email',to:'owner',sub:'Price review: {addr}',tpl:'Hi {first},\n\n{addr} has been vacant for {days} days. Each extra week empty costs about {rent}. We recommend adjusting the advertised rent to attract applications this week. Happy to talk it through.\n\nKind regards,\n'+sig}],
  scan:()=>S.props.filter(p=>p.status==='Vacant'&&p.vacantSince).map(p=>({eid:p.id,anchor:p.vacantSince,p}))},
-{id:'maint',grp:'Maintenance',name:'Maintenance follow up',why:'Nudges the tradie at 2 days, updates the tenant at 4, escalates to you at 7.',ladder:1,
+{id:'maint',grp:'Maintenance',name:'Work order follow up',why:'If the tradie has not booked a time: a nudge with their job link at 1 day, a tenant update at 3, and a task for you at 5.',ladder:1,
  steps:[
- {at:2,ch:'SMS',to:'tradie',tpl:'Hi, Sole Real Estate here. Could you update us on the job at {addr}: {job}? When are you booked in? Thanks, {agent}'},
- {at:4,ch:'SMS',to:'tenant',tpl:'Hi {first}, update on {job} at {addr}: we have chased the tradie and will confirm a time shortly. Thanks for your patience. {agent}'},
- {at:7,ch:'Task',to:'me',tpl:'Escalate: {job} at {addr} open {days} days. Call the tradie or reassign'}],
- scan:()=>S.jobs.filter(j=>j.status==='Open'&&j.opened).map(j=>({eid:j.id,anchor:j.opened,p:P(j.prop),j}))},
+ {at:1,ch:'SMS',to:'tradie',tpl:'Hi, Sole Real Estate here. Job #{jobno} at {addr} ({job}) still needs a time booked. Book it here: {wolink} Thanks, {agent}'},
+ {at:3,ch:'SMS',to:'tenant',tpl:'Hi {first}, update on {job} at {addr}: we have chased the tradie and will confirm a time shortly. Thanks for your patience. {agent}'},
+ {at:5,ch:'Task',to:'me',tpl:'Escalate job #{jobno}: {job} at {addr}, no booking after {days} days. Call the tradie or reassign'}],
+ scan:()=>S.jobs.filter(j=>(j.status==='Open'||j.status==='Work order sent')&&(j.workOrderAt||j.opened)).map(j=>({eid:j.id,anchor:String(j.workOrderAt||j.opened).slice(0,10),p:P(j.prop),j}))},
+{id:'maintDone',grp:'Maintenance',name:'Job completion check',why:'The day after a booked repair, asks the tradie to mark it done; after 3 days, a task for you.',ladder:1,
+ steps:[
+ {at:1,ch:'SMS',to:'tradie',tpl:'Hi, was job #{jobno} at {addr} completed? Please mark it done and add the invoice here: {wolink} Thanks, {agent}'},
+ {at:3,ch:'Task',to:'me',tpl:'Job #{jobno} at {addr} was booked for {date} but is not marked done. Check with the tradie and tenant'}],
+ scan:()=>S.jobs.filter(j=>j.status==='Booked'&&j.bookedFor).map(j=>({eid:j.id,anchor:String(j.bookedFor).slice(0,10),p:P(j.prop),j}))},
+{id:'approvalChase',grp:'Maintenance',name:'Owner approval chase',why:'A quote waiting on the owner gets a reminder after 1 day and a call task after 2.',ladder:1,
+ steps:[
+ {at:1,ch:'SMS',to:'owner',tpl:'Hi {first}, the quote for {job} at {addr} ({estimate}) is waiting for your OK. Approve or decline here: {approvelink} {agent}'},
+ {at:2,ch:'Task',to:'me',tpl:'Call {owner} to approve the {estimate} quote for {job} at {addr}'}],
+ scan:()=>S.jobs.filter(j=>j.status==='Awaiting owner approval'&&j.approvalSentAt).map(j=>({eid:j.id,anchor:String(j.approvalSentAt).slice(0,10),p:P(j.prop),j}))},
 {id:'mgmtLead',marketing:1,grp:'New business',name:'Landlord lead nurture',why:'Every new landlord enquiry gets a six touch sequence over 45 days. Moving the deal to a new stage restarts it.',ladder:1,
  steps:[
  {at:0,ch:'SMS',to:'contact',tpl:'Hi {first}, thanks for reaching out to Sole Real Estate about managing your property. I will call you shortly. In the meantime, what is the best time to chat? {agent}'},
@@ -105,11 +115,19 @@ const RULES=[
  {at:1,ch:'SMS',to:'contact',tpl:'Hi {first}, thanks for inspecting {title}. If you would like to apply, reply APPLY and we will send the link. Applications are being reviewed now. {agent}'},
  {at:3,ch:'SMS',to:'contact',tpl:'Hi {first}, still interested in {title}? Happy to answer any questions or book a second look. {agent}'}],
  scan:()=>S.deals.filter(d=>d.pipe==='lease'&&['Enquiry','Inspected'].includes(d.stage)).map(d=>({eid:d.id+'-'+d.stage,anchor:d.stageAt,d,c:d.contact}))},
-{id:'appCheck',grp:'Leasing',name:'Application processing',why:'Reference checks the day an application lands, then an update to the applicant.',
+{id:'appCheck',grp:'Leasing',name:'Application processing',why:'The day after an application lands, a task to review it and send the shortlist; a status update to the applicant on day 2.',
  steps:[
- {at:0,ch:'Task',to:'me',tpl:'Check references and ID for {name} ({title}), then send to owner'},
- {at:2,ch:'SMS',to:'contact',tpl:'Hi {first}, quick update: your application for {title} is with the owner now. We expect an answer within 24 hours. {agent}'}],
+ {at:1,ch:'Task',to:'me',tpl:'Review applications for {title} and send the shortlist to the owner (Leasing page)'},
+ {at:2,ch:'SMS',to:'contact',tpl:'Hi {first}, quick update: your application for {title} is being reviewed with the owner. We expect an answer soon. {agent}'}],
  scan:()=>S.deals.filter(d=>d.pipe==='lease'&&d.stage==='Applied').map(d=>({eid:d.id,anchor:d.stageAt,d,c:d.contact}))},
+{id:'openHome',grp:'Leasing',name:'Open home reminders',why:'Everyone who books an inspection gets a reminder the day before and the apply link the day after.',
+ steps:[
+ {at:-1,ch:'SMS',to:'contact',tpl:'Hi {first}, reminder: inspection at {addr} tomorrow at {time}. Reply if you can no longer make it. Sole Real Estate'},
+ {at:1,ch:'SMS',to:'contact',tpl:'Hi {first}, thanks for your interest in {addr}. If you would like to apply, it takes about 10 minutes: {applylink} {agent}'}],
+ scan:()=>(S.bookings||[]).filter(b=>b.when&&b.contact).map(b=>({eid:b.id,anchor:b.when.slice(0,10),p:P(b.prop),c:b.contact,b}))},
+{id:'refChase',grp:'Leasing',name:'Reference chase',why:'References not back after 2 days become a call task.',
+ steps:[{at:2,ch:'Task',to:'me',tpl:'Chase references for {name} ({addr}): {pendingrefs}'}],
+ scan:()=>(S.apps||[]).filter(a=>a.status!=='Declined'&&a.status!=='Approved'&&a.submittedAt&&Object.values(a.refs||{}).some(r=>r.status==='sent')).map(a=>({eid:a.id,anchor:a.submittedAt.slice(0,10),p:P(a.prop),c:a.contact,a}))},
 {id:'bday',marketing:1,grp:'Relationships',name:'Birthday messages',why:'A short personal SMS on birthdays.',
  steps:[{at:0,ch:'SMS',to:'contact',tpl:'Happy birthday {first}! Hope you have a great day. From all of us at Sole Real Estate'}],
  scan:()=>S.contacts.filter(c=>c.birthday&&c.birthday.length>=5).map(c=>{let a=T.slice(0,4)+'-'+c.birthday.slice(-5);if(diff(a,T)>21)a=add(a,365);return{eid:c.id,anchor:a,c:c.id}})},
@@ -133,12 +151,31 @@ const ruleOn=id=>rcfg(id).on!==false;
 const ruleMode=id=>rcfg(id).mode||'review';
 const wfOn=id=>(S.cfg.wf||{})[id]!==false;
 
+const hm=w=>{const[h,m]=String(w).slice(11,16).split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm')};
+// Application score out of 100: affordability 40, employment 20, rental history 25, completeness 15.
+function scoreApp(app,prop){
+  const rent=+(prop?.rent)||0,inc=(app.applicants||[]).reduce((t,x)=>t+(+x.income||0),0);
+  const ratio=inc?rent/inc:1;
+  const aff=!inc?0:ratio<=.25?40:ratio<=.3?32:ratio<=.35?22:ratio<=.4?12:0;
+  const months=Math.max(0,...(app.applicants||[]).map(x=>x.employedSince?diff(x.employedSince,T)/30.4:0));
+  const emp=months>=24?20:months>=12?15:months>=6?10:months>0?5:0;
+  const pr=(app.refs||{}).prev,er=(app.refs||{}).emp;
+  let hist=app.prevAgent?.name||app.prevAgent?.email?8:0;
+  if(pr?.status==='done'){const q=pr.answers||{};hist=(q.paid==='Always'?10:q.paid==='Mostly'?5:0)+(q.condition==='Excellent'||q.condition==='Good'?5:q.condition==='Fair'?2:0)+(q.again==='Yes'?10:0)}
+  let comp=Math.min(10,(app.docs||[]).length*5)+(app.moveIn&&prop?.availableFrom&&Math.abs(diff(prop.availableFrom,app.moveIn))<=21?5:app.moveIn?3:0);
+  if(er?.status==='done'&&er.answers?.employed==='No')return {total:Math.min(30,aff+hist+comp),parts:{affordability:aff,employment:0,history:hist,completeness:comp},ratio,inc,flag:'Employer did not confirm employment'};
+  return {total:aff+emp+hist+comp,parts:{affordability:aff,employment:emp,history:hist,completeness:comp},ratio,inc};
+}
+const CATS=['Plumbing','Electrical','Hot water','Gas','Roof or leak','Locks and security','Appliances','Doors and windows','Pest control','Garden and outdoor','Smoke alarm','Other'];
+// NSW Fair Trading urgent repairs, with the trade each one usually needs.
+const URGENT=[['Burst water service or serious water leak','Plumbing'],['Blocked or broken toilet','Plumbing'],['Serious roof leak','Roof or leak'],['Gas leak','Gas'],['Dangerous electrical fault','Electrical'],['Flooding or serious flood damage','Plumbing'],['Serious storm or fire damage','Other'],['No gas, electricity or water supply','Electrical'],['Hot water, cooking, heating or laundry appliance not working','Hot water'],['Something that makes the home unsafe or insecure','Locks and security'],['Lift or staircase fault','Other']];
+const JOBST=['New','Awaiting owner approval','Work order sent','Booked','Completed','Closed'];
 function vars(x,step){
-  const p=x.p,d=x.d,j=x.j;
+  const p=x.p,d=x.d,j=x.j,b=x.b,a=x.a;const url=S.cfg.publicUrl||'';
   const ten=p?C(p.tenant):null,own=p?C(p.owner):null,con=x.c?C(x.c):null,trd=j?C(j.tradie):null;
   const who={tenant:ten,owner:own,contact:con,tradie:trd,me:null}[step.to];
   const days=x.rid==='arrears'?diff(p.paidTo,T):diff(x.anchor,T);
-  return {who,v:{first:first(who?.name),name:con?.name||who?.name||'',addr:p?p.addr+', '+p.suburb:'',suburb:p?.suburb||'',rent:p?money(p.rent):'',tenant:ten?.name||'the tenant',owner:own?.name||'the owner',paidto:p?.paidTo?fmt(p.paidTo):'',leaseend:p?.leaseEnd?fmt(p.leaseEnd):'',date:fmt(x.anchor),days:Math.max(0,days),owed:p?money(p.rent/7*Math.max(0,diff(p.paidTo||T,T))):'',job:j?.desc||'',title:d?.title||'',week:Math.max(1,Math.round(step.at/7)),agent:S.cfg.agent||'The Sole team'}};
+  return {who,v:{first:first(who?.name),name:con?.name||who?.name||'',addr:p?p.addr+', '+p.suburb:'',suburb:p?.suburb||'',rent:p?money(p.rent):'',tenant:ten?.name||'the tenant',owner:own?.name||'the owner',paidto:p?.paidTo?fmt(p.paidTo):'',leaseend:p?.leaseEnd?fmt(p.leaseEnd):'',date:fmt(x.anchor),days:Math.max(0,days),owed:p?money(p.rent/7*Math.max(0,diff(p.paidTo||T,T))):'',job:j?.desc||'',title:d?.title||'',week:Math.max(1,Math.round(step.at/7)),agent:S.cfg.agent||'The Sole team',jobno:j?.no||'',estimate:j?.estimate?money(j.estimate):'',wolink:j?.key?url+'/w/'+j.key:'',approvelink:j?.approveKey?url+'/a/'+j.approveKey:'',time:b?.when?hm(b.when):'',applylink:p?.pubKey?url+'/apply/'+p.pubKey:'',pendingrefs:a?Object.entries(a.refs||{}).filter(([k,r])=>r.status==='sent').map(([k,r])=>(k==='prev'?'rental reference ':'employer ')+(r.name||'')).join(', '):''}};
 }
 const fill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
 function queue(t){
@@ -165,7 +202,7 @@ function queue(t){
   return out.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
 }
 
-return {RULES,WF,PIPES,TYPES,queue,ruleOn,ruleMode,wfOn,fill,today,p2,ds,pd,add,diff,fmt,fmtY,money,uid,first,C,P,nm,get T(){return T}};
+return {scoreApp,CATS,URGENT,JOBST,hm,RULES,WF,PIPES,TYPES,queue,ruleOn,ruleMode,wfOn,fill,today,p2,ds,pd,add,diff,fmt,fmtY,money,uid,first,C,P,nm,get T(){return T}};
 }
 root.SoleEngine={create};
 })(typeof window!=='undefined'?window:globalThis);

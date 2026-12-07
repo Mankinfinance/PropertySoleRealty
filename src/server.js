@@ -5,6 +5,7 @@ import { S, COLS, put, del, putMany, onChange } from './db.js';
 import { status as providerStatus, sendSMS, sendEmail, normPhone } from './providers.js';
 import { E, deliver, runAutopilot, runInfo, startScheduler, nowStamp, sydney, checkUnsub } from './sender.js';
 import { aiReady, rewrite, capture } from './ai.js';
+import { pub as opsPublic, staff as opsStaff, purgeOldDocs } from './ops.js';
 
 const env = process.env;
 const PASSWORD = env.TEAM_PASSWORD || '';
@@ -102,6 +103,8 @@ app.post('/hooks/sms/:secret', (req, res) => {
   return b.From ? twiml() : res.json({ ok: true });
 });
 
+app.use(opsPublic);
+
 /* ---------- everything below needs a signed-in person ---------- */
 app.use((req, res, next) => {
   req.who = who(req);
@@ -180,11 +183,13 @@ app.get('/api/events', (req, res) => {
   req.on('close', () => { off(); clearInterval(ping); });
 });
 
+app.use(opsStaff);
+
 app.use(express.static('public', { index: 'index.html', maxAge: 0 }));
 
 const port = +(env.PORT || 3000);
 app.listen(port, () => {
   const p = providerStatus();
   console.log(`Sole CRM on port ${port}. SMS: ${p.sms || 'not set'}, email: ${p.email || 'not set'}${p.dry ? ', TEST MODE (nothing is delivered)' : ''}, Claude: ${aiReady() ? 'on' : 'off'}`);
-  if (env.DISABLE_SCHEDULER !== 'true') startScheduler();
+  if (env.DISABLE_SCHEDULER !== 'true') { startScheduler(); purgeOldDocs(); setInterval(purgeOldDocs, 24 * 3600e3).unref(); }
 });

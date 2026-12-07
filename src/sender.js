@@ -49,6 +49,31 @@ function emailHtml(text, unsubUrl) {
   return `<div style="font:15px/1.5 Arial,sans-serif;color:#151217;max-width:600px">${paras}${unsubUrl ? `<p style="margin-top:24px;font-size:12px;color:#777">Sole Real Estate. Don't want these emails? <a href="${esc(unsubUrl)}">Unsubscribe</a>.</p>` : ''}</div>`;
 }
 
+// A one-off, event driven message (repair acknowledged, work order, approval request...).
+// `to` is a contact record or { name, phone, email }. Prefers SMS; uses email when SMS is not possible.
+// Returns the stored record, or null when there was no way to reach them.
+export async function notify({ to, ch = 'SMS', body, sub = '', prop = '', job = '', kind = 'event', by = 'Automation' }) {
+  if (!to) return null;
+  const canSms = to.phone && !to.smsOptOut && normPhone(to.phone);
+  const canEmail = to.email && !to.emailOptOut;
+  let use = ch === 'Email' ? (canEmail ? 'Email' : canSms ? 'SMS' : null) : (canSms ? 'SMS' : canEmail ? 'Email' : null);
+  if (!use) return null;
+  const id = 'evt-' + E.uid();
+  const base = { id, ch: use, contact: to.id || '', prop, job, kind, body, sub: sub || '', by };
+  try {
+    const res = use === 'SMS'
+      ? await sendSMS(to.phone, body)
+      : await sendEmail(to.email, sub || 'Sole Real Estate', body, emailHtml(body, ''));
+    const m = put('msgs', { ...base, status: 'sent', at: nowStamp(), provider: res.provider, providerId: res.id, to: res.to, dry: !!res.dry });
+    if (to.id) put('log', { id: E.uid(), at: nowStamp(), kind: 'msg', contact: to.id, prop, text: `${res.dry ? 'Test mode, not delivered: ' : ''}${use} to ${to.name}: ${sub || body.slice(0, 70)}` });
+    return m;
+  } catch (e) {
+    put('log', { id: E.uid(), at: nowStamp(), kind: 'error', contact: to.id || '', prop, text: `${use} to ${to.name || 'office'} failed: ${String(e.message || e).slice(0, 200)}` });
+    return put('msgs', { ...base, status: 'failed', at: nowStamp(), error: String(e.message || e).slice(0, 300) });
+  }
+}
+export const office = () => ({ name: 'Office', phone: S.cfg.officeMobile || process.env.OFFICE_MOBILE || '', email: S.cfg.officeEmail || process.env.OFFICE_EMAIL || '' });
+
 const inflight = new Set();
 
 // Send one queue item now. `by` is the person (or 'Autopilot'). Returns the stored message record.
